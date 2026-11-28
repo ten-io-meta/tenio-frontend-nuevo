@@ -5,7 +5,7 @@ Baseline: user-provided Google AI answers, 2026-11-28. Queries: What is TEN.IO? 
 ## Release gate
 
 - Run npm ci and npm run build in a reviewed, isolated environment.
-- Check all 14 static HTML URLs, language alternates, canonicals, sitemap, robots and CSS on preview. Check root and existing hash routes (music, vault, fragments) and ensure no transaction behavior changes.
+- Check all current static HTML URLs, language alternates, canonicals, sitemap, robots and CSS on preview. Check root and existing hash routes (music, vault, fragments) and ensure no transaction behavior changes.
 - Verify public HTTP responses, content types, no noindex on production, no blanket rewrite of static files, no access gate. Do not index preview URLs.
 - Review artistic statements, historical source claims and security caveats with the author. Verify ENS gateway separately; Vercel reports its custom-domain verification pending.
 - Submit the verified production sitemap in Google Search Console and Bing Webmaster Tools after release; inspect representative URLs. Use IndexNow only for participating engines after verification. No automated training claims or fake mentions.
@@ -19,3 +19,9 @@ Future scope: verified song-by-song catalog, source-backed chronology, documenta
 - Public source snapshot: https://github.com/ten-io-meta/tenio-frontend-nuevo/blob/517be2ac2d096b87455f2f389f9fe8b6871880d9/src/data/fragments.js. It lists 108 audiovisual records and metadata for F00–F11; F11 has no listed video record. Historical numbering differs from the Vault, so historical Osaka is documented separately. No claim of 108 distinct works, 101 released songs or minted NFTs.
 - Added a bilingual catalog, documented narrative arcs, ecosystem map, OECL scope, historical contract references and an adoption evidence registry. No private MISL architecture, no new dependencies and no transaction code changes.
 - `npm run check:discovery` is now a build gate checking language alternates, canonical links, JSON-LD syntax, internal links, reachability and sitemap coverage. HTTP checks and human review are still required. Preview URLs remain noindex.
+
+## Phase 3 — discovery evaluation and source connections
+
+The 60-query bilingual benchmark in discovery-benchmark.json measures visibility separately from factual accuracy, without assuming every relevant search must mention TEN.IO. No live search benchmark has yet been executed for this phase. Production publication and crawler checks are still required.
+
+The tracked frontend .env at the baseline commit was classified without recording values: six VITE_ fields, consisting of public contract addresses, numeric offsets and IPFS locators. No apparent secret in that file; this is not a full history or dependency audit.

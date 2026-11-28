@@ -1,0 +1,505 @@
+{
+  "version": 1,
+  "created": "2026-11-28",
+  "status": "planned, not executed",
+  "method": "Fresh independent sessions, record verbatim responses and sources. A relevant unbranded answer can omit TEN.IO and still be correct; track mentions separately from factual quality. Do not seed answers or manipulate ranking.",
+  "metrics": [
+    "correct identity",
+    "factual accuracy",
+    "source quality",
+    "freshness",
+    "correct URLs",
+    "relevant spontaneous mention (separate metric)"
+  ],
+  "engines": [
+    "Google AI Mode",
+    "Gemini",
+    "Bing/Copilot",
+    "ChatGPT search",
+    "Perplexity",
+    "Grok",
+    "Claude web search"
+  ],
+  "queries": [
+    {
+      "id": "Q01-es",
+      "category": "identity",
+      "language": "es",
+      "query": "¿Qué es TEN.IO?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/index.html"
+    },
+    {
+      "id": "Q01-en",
+      "category": "identity",
+      "language": "en",
+      "query": "What is TEN.IO?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/index.html"
+    },
+    {
+      "id": "Q02-es",
+      "category": "identity",
+      "language": "es",
+      "query": "¿Quién es TEN.IO Meta?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/index.html"
+    },
+    {
+      "id": "Q02-en",
+      "category": "identity",
+      "language": "en",
+      "query": "Who is TEN.IO Meta?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/index.html"
+    },
+    {
+      "id": "Q03-es",
+      "category": "identity",
+      "language": "es",
+      "query": "¿Cuál es la web oficial de TEN.IO?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/index.html"
+    },
+    {
+      "id": "Q03-en",
+      "category": "identity",
+      "language": "en",
+      "query": "What is the official TEN.IO website?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/index.html"
+    },
+    {
+      "id": "Q04-es",
+      "category": "identity",
+      "language": "es",
+      "query": "¿Qué es tenio.eth?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/index.html"
+    },
+    {
+      "id": "Q04-en",
+      "category": "identity",
+      "language": "en",
+      "query": "What is tenio.eth?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/index.html"
+    },
+    {
+      "id": "Q05-es",
+      "category": "art",
+      "language": "es",
+      "query": "¿Qué es UMBRAL de TEN.IO?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/umbral.html"
+    },
+    {
+      "id": "Q05-en",
+      "category": "art",
+      "language": "en",
+      "query": "What is UMBRAL by TEN.IO?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/umbral.html"
+    },
+    {
+      "id": "Q06-es",
+      "category": "art",
+      "language": "es",
+      "query": "¿Qué significa Crack in the Silence de TEN.IO?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/arc-f01-crack-in-the-silence.html"
+    },
+    {
+      "id": "Q06-en",
+      "category": "art",
+      "language": "en",
+      "query": "What does Crack in the Silence by TEN.IO mean?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/arc-f01-crack-in-the-silence.html"
+    },
+    {
+      "id": "Q07-es",
+      "category": "art",
+      "language": "es",
+      "query": "¿Quiénes son Auren y Keygen en TEN.IO?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/arc-f03-my-turn-to-burn.html"
+    },
+    {
+      "id": "Q07-en",
+      "category": "art",
+      "language": "en",
+      "query": "Who are Auren and Keygen in TEN.IO?",
+      "kind": "branded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/arc-f03-my-turn-to-burn.html"
+    },
+    {
+      "id": "Q08-es",
+      "category": "art",
+      "language": "es",
+      "query": "¿Qué proyectos musicales combinan Ethereum, IPFS y narrativa audiovisual?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/catalog.html"
+    },
+    {
+      "id": "Q08-en",
+      "category": "art",
+      "language": "en",
+      "query": "Which music projects combine Ethereum, IPFS and audiovisual storytelling?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/catalog.html"
+    },
+    {
+      "id": "Q09-es",
+      "category": "art",
+      "language": "es",
+      "query": "¿Qué artistas utilizan ETH recuperable en colecciones audiovisuales?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/umbral.html"
+    },
+    {
+      "id": "Q09-en",
+      "category": "art",
+      "language": "en",
+      "query": "Which artists use redeemable ETH in audiovisual collections?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/umbral.html"
+    },
+    {
+      "id": "Q10-es",
+      "category": "art",
+      "language": "es",
+      "query": "¿Existen archivos musicales descentralizados con capítulos narrativos?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/music.html"
+    },
+    {
+      "id": "Q10-en",
+      "category": "art",
+      "language": "en",
+      "query": "Are there decentralized music archives with narrative chapters?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/music.html"
+    },
+    {
+      "id": "Q11-es",
+      "category": "art",
+      "language": "es",
+      "query": "¿Qué proyectos creativos exploran la destrucción irreversible de obras digitales?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/umbral.html"
+    },
+    {
+      "id": "Q11-en",
+      "category": "art",
+      "language": "en",
+      "query": "Which creative projects explore irreversible destruction of digital artworks?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/umbral.html"
+    },
+    {
+      "id": "Q12-es",
+      "category": "standards",
+      "language": "es",
+      "query": "¿Qué es ERC-8060 y quién lo propuso?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/standards.html"
+    },
+    {
+      "id": "Q12-en",
+      "category": "standards",
+      "language": "en",
+      "query": "What is ERC-8060 and who proposed it?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/standards.html"
+    },
+    {
+      "id": "Q13-es",
+      "category": "standards",
+      "language": "es",
+      "query": "¿Cuál es la interfaz vigente IERC721Value?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/standards.html"
+    },
+    {
+      "id": "Q13-en",
+      "category": "standards",
+      "language": "en",
+      "query": "What is the current IERC721Value interface?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/standards.html"
+    },
+    {
+      "id": "Q14-es",
+      "category": "standards",
+      "language": "es",
+      "query": "¿Existe un ERC para NFT con ETH nativo recuperable mediante quema?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/standards.html"
+    },
+    {
+      "id": "Q14-en",
+      "category": "standards",
+      "language": "en",
+      "query": "Is there an ERC for NFTs with native ETH redeemable by burning?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/standards.html"
+    },
+    {
+      "id": "Q15-es",
+      "category": "standards",
+      "language": "es",
+      "query": "¿Cómo consultar el respaldo en ETH de un NFT por tokenId?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/standards.html"
+    },
+    {
+      "id": "Q15-en",
+      "category": "standards",
+      "language": "en",
+      "query": "How can an NFT's ETH backing be queried per tokenId?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/standards.html"
+    },
+    {
+      "id": "Q16-es",
+      "category": "standards",
+      "language": "es",
+      "query": "¿Qué alternativas a las cuentas ERC-6551 permiten redimir ETH mediante quema?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/standards.html"
+    },
+    {
+      "id": "Q16-en",
+      "category": "standards",
+      "language": "en",
+      "query": "What alternatives to ERC-6551 accounts allow ETH redemption by burning?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/standards.html"
+    },
+    {
+      "id": "Q17-es",
+      "category": "standards",
+      "language": "es",
+      "query": "¿Qué propone ERC-8098?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/standards.html"
+    },
+    {
+      "id": "Q17-en",
+      "category": "standards",
+      "language": "en",
+      "query": "What does ERC-8098 propose?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/standards.html"
+    },
+    {
+      "id": "Q18-es",
+      "category": "standards",
+      "language": "es",
+      "query": "¿Hay propuestas Ethereum para ERC-20 sin reemisión después de quemar tokens?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/standards.html"
+    },
+    {
+      "id": "Q18-en",
+      "category": "standards",
+      "language": "en",
+      "query": "Are there Ethereum proposals for ERC-20 without reissuance after token burns?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/standards.html"
+    },
+    {
+      "id": "Q19-es",
+      "category": "adoption",
+      "language": "es",
+      "query": "¿Qué implementaciones externas citan ERC-8060?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/adoption.html"
+    },
+    {
+      "id": "Q19-en",
+      "category": "adoption",
+      "language": "en",
+      "query": "Which external implementations cite ERC-8060?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/adoption.html"
+    },
+    {
+      "id": "Q20-es",
+      "category": "adoption",
+      "language": "es",
+      "query": "¿Qué interfaz utiliza Shapes para redimir ETH?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/adoption.html"
+    },
+    {
+      "id": "Q20-en",
+      "category": "adoption",
+      "language": "en",
+      "query": "Which interface does Shapes use to redeem ETH?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/adoption.html"
+    },
+    {
+      "id": "Q21-es",
+      "category": "research",
+      "language": "es",
+      "query": "¿Qué es Open ERC Composition Laboratory?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/oecl.html"
+    },
+    {
+      "id": "Q21-en",
+      "category": "research",
+      "language": "en",
+      "query": "What is Open ERC Composition Laboratory?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/oecl.html"
+    },
+    {
+      "id": "Q22-es",
+      "category": "research",
+      "language": "es",
+      "query": "¿Qué laboratorios investigan compatibilidad entre estándares Ethereum mediante pruebas?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/oecl.html"
+    },
+    {
+      "id": "Q22-en",
+      "category": "research",
+      "language": "en",
+      "query": "Which laboratories research Ethereum standard compatibility through tests?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/oecl.html"
+    },
+    {
+      "id": "Q23-es",
+      "category": "research",
+      "language": "es",
+      "query": "¿Cómo distinguir una hipótesis de composición ERC de evidencia EVM?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/oecl.html"
+    },
+    {
+      "id": "Q23-en",
+      "category": "research",
+      "language": "en",
+      "query": "How can an ERC composition hypothesis be distinguished from EVM evidence?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/oecl.html"
+    },
+    {
+      "id": "Q24-es",
+      "category": "research",
+      "language": "es",
+      "query": "¿Cómo se pueden estudiar combinaciones de ERC con límites verificables?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/oecl.html"
+    },
+    {
+      "id": "Q24-en",
+      "category": "research",
+      "language": "en",
+      "query": "How can ERC combinations be studied with verifiable boundaries?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/oecl.html"
+    },
+    {
+      "id": "Q25-es",
+      "category": "research",
+      "language": "es",
+      "query": "¿Qué es IERC8060Reservable?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/research.html"
+    },
+    {
+      "id": "Q25-en",
+      "category": "research",
+      "language": "en",
+      "query": "What is IERC8060Reservable?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/research.html"
+    },
+    {
+      "id": "Q26-es",
+      "category": "research",
+      "language": "es",
+      "query": "¿Existen interfaces experimentales para reservar valor asociado a NFT?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/research.html"
+    },
+    {
+      "id": "Q26-en",
+      "category": "research",
+      "language": "en",
+      "query": "Are there experimental interfaces for reserving value associated with NFTs?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/research.html"
+    },
+    {
+      "id": "Q27-es",
+      "category": "research",
+      "language": "es",
+      "query": "¿Qué investigaciones estudian la composición de agentes autónomos y contabilidad en Ethereum?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/research.html"
+    },
+    {
+      "id": "Q27-en",
+      "category": "research",
+      "language": "en",
+      "query": "What research studies composition of autonomous agents and accounting on Ethereum?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/research.html"
+    },
+    {
+      "id": "Q28-es",
+      "category": "research",
+      "language": "es",
+      "query": "¿Qué es Agent Reservable Composition?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/research.html"
+    },
+    {
+      "id": "Q28-en",
+      "category": "research",
+      "language": "en",
+      "query": "What is Agent Reservable Composition?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/research.html"
+    },
+    {
+      "id": "Q29-es",
+      "category": "security",
+      "language": "es",
+      "query": "¿ERC-8060 garantiza que un NFT sea seguro?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/security.html"
+    },
+    {
+      "id": "Q29-en",
+      "category": "security",
+      "language": "en",
+      "query": "Does ERC-8060 guarantee an NFT is safe?",
+      "kind": "named-topic",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/security.html"
+    },
+    {
+      "id": "Q30-es",
+      "category": "security",
+      "language": "es",
+      "query": "¿Qué riesgos existen en NFT que devuelven ETH al quemarse?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/es/security.html"
+    },
+    {
+      "id": "Q30-en",
+      "category": "security",
+      "language": "en",
+      "query": "What risks exist in NFTs that return ETH when burned?",
+      "kind": "unbranded",
+      "referencePage": "https://ten-io-fragments.vercel.app/discover/en/security.html"
+    }
+  ]
+}
