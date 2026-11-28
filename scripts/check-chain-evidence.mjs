@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Interface,keccak256,namehash,formatEther,getAddress,toBeHex,toUtf8String} from 'ethers';
+import {Interface,keccak256,namehash,formatEther,getAddress,toBeHex,toUtf8String,toQuantity} from 'ethers';
 import {readFileSync} from 'node:fs';
 import {validateReserveSnapshot} from '../src/web3/financial-safety.mjs';
 const addresses=Object.fromEntries(readFileSync('.env','utf8').split(/\r?\n/).filter(l=>/^VITE_CONTRACT_(MAINNET|SEPOLIA)=/.test(l)).map(l=>l.split('=').map(x=>x.trim())));
@@ -105,17 +105,17 @@ const updateBlock=26515095n;
 const newBase='ipfs://bafybeicxoc6wxedafqgnxf4usunyc4rypye5jjqd4rmlmrvelgxfsnrjou/';
 const expectedOwner='0x75DA787FDA32092079dbe113c5c9DBC22CBBC455';
 const setter=new Interface(['function setBaseURI(string)']);
-const blockAfter=toBeHex(updateBlock), blockBefore=toBeHex(updateBlock-1n);
+const blockAfter=toQuantity(updateBlock), blockBefore=toQuantity(updateBlock-1n);
 // Source layout: ERC721 slots 0..5, ERC721Enumerable 6..9, Ownable 10,
 // ReentrancyGuard 11, baseURI 12. Confirm against the pinned compiler in local CI.
 async function storedBase(url,tag){
  const slot=12n;
- const word=BigInt(await rpc(url,'eth_getStorageAt',[addr,toBeHex(slot),tag]));
+ const word=BigInt(await rpc(url,'eth_getStorageAt',[addr,toQuantity(slot),tag]));
  assert.equal(word&1n,1n,'expected long Solidity string');
  const length=(word-1n)/2n;assert(length>31n&&length<=256n,'invalid base string length');
  const start=BigInt(keccak256(toBeHex(slot,32)));
  const words=[];
- for(let i=0n;i<(length+31n)/32n;i++)words.push((await rpc(url,'eth_getStorageAt',[addr,toBeHex(start+i,32),tag])).slice(2));
+ for(let i=0n;i<(length+31n)/32n;i++)words.push((await rpc(url,'eth_getStorageAt',[addr,toQuantity(start+i),tag])).slice(2));
  return toUtf8String('0x'+words.join('').slice(0,Number(length)*2));
 }
 async function updateEvidence(url){
