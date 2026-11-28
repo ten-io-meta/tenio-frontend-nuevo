@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-const origin='https://tenio-frontend-nuevo-lu9j9kb2z-tenios-projects.vercel.app';
-assert.equal(process.env.TENIO_PREVIEW_URL,origin);
+const origin=process.env.TENIO_PREVIEW_URL;
+const target=new URL(origin);
+assert.equal(target.origin,origin);
+assert.equal(target.protocol,'https:');
+assert(target.hostname.endsWith('-tenios-projects.vercel.app'),'unexpected preview host');
+// Use only for an explicitly approved reachable preview; never disable deployment protection.
 const m=JSON.parse(await readFile('release-evidence/manifest.json','utf8'));
 const results=[];
 for(let i=0;i<m.files.length;i+=5){

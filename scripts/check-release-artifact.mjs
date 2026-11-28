@@ -35,3 +35,6 @@ for(const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)){assert(m[1].startsWith(
 const manifest={gitCommit:process.env.GITHUB_SHA??null,canonicalOrigin:origin,files:entries,publicHtmlPages:48,sitemapUrls:49,productionContractAddresses:addresses};
 await mkdir('release-evidence',{recursive:true});await writeFile('release-evidence/manifest.json',JSON.stringify(manifest,null,2)+'\n');
 console.log('TENIO_RELEASE_ARTIFACT '+JSON.stringify({gitCommit:manifest.gitCommit,files:entries.length,manifestSha256:sha(await readFile('release-evidence/manifest.json')),indexSha256:entries.find(e=>e.path==='index.html').sha256,entryAsset:js,entryAssetSha256:entries.find(e=>e.path===js.slice(1)).sha256}));
+
+// Only the allowlisted public build inventory is logged, never file contents or environment values.
+console.log('TENIO_FILE_HASHES '+JSON.stringify(entries));

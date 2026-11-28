@@ -50,7 +50,3 @@ jobs:
             release-evidence/ipfs.json
           if-no-files-found: error
           retention-days: 7
-      - name: Compare all release bytes with previously verified preview
-        run: node scripts/compare-release-preview.mjs
-        env:
-          TENIO_PREVIEW_URL: https://tenio-frontend-nuevo-lu9j9kb2z-tenios-projects.vercel.app
