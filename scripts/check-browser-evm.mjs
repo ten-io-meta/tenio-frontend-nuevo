@@ -17,10 +17,11 @@ try{
  const signer=await provider.getSigner(0), bob=await provider.getSigner(1);
  const account=await signer.getAddress(), other=await bob.getAddress();
  const source=new TextDecoder('utf-16le',{fatal:true}).decode(await readFile('contracts/UmbralFragmentV2_flat.sol'));
- const compilerInput={language:'Solidity',sources:{'UmbralFragmentV2.sol':{content:source}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'prague',outputSelection:{'*':{'*':['abi','evm.bytecode.object']}}}};
+ const compilerInput={language:'Solidity',sources:{'UmbralFragmentV2.sol':{content:source}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'prague',outputSelection:{'*':{'*':['abi','evm.bytecode.object','storageLayout']}}}};
  const compiled=spawnSync(process.env.SOLC_BIN||'solc',['--standard-json'],{input:JSON.stringify(compilerInput),encoding:'utf8',maxBuffer:20000000,timeout:60000});
  assert.equal(compiled.status,0,'compiler failed');const result=JSON.parse(compiled.stdout);assert(!(result.errors||[]).some(x=>x.severity==='error'));
  const art=result.contracts['UmbralFragmentV2.sol'].UmbralFragmentV2;
+ const baseLayout=art.storageLayout.storage.find(x=>x.label==='baseURI');assert(baseLayout,'missing baseURI storage layout');assert.equal(baseLayout.slot,'12');assert.equal(baseLayout.offset,0);assert.equal(art.storageLayout.types[baseLayout.type].encoding,'bytes');console.log('TENIO_BASE_URI_STORAGE_LAYOUT '+JSON.stringify({slot:baseLayout.slot,offset:baseLayout.offset,compiler:'0.8.30'}));
  const c=await new ContractFactory(art.abi,art.evm.bytecode.object,signer).deploy('ipfs://test/',account);await c.waitForDeployment();
  const address=await c.getAddress();
  const build=spawnSync('npm',['run','build'],{stdio:'inherit',env:{...process.env,VITE_LOCAL_EVM_TEST:'true',VITE_CONTRACT_SEPOLIA:address,VITE_CONTRACT_MAINNET:'0x0000000000000000000000000000000000000001',VITE_CONTRACT_ADDRESS:''}});
