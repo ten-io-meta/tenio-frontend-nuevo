@@ -27,5 +27,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm audit --audit-level=high
+      - name: Audit installed dependency graph (blocking)
+        run: |
+          npm audit --audit-level=high --json > audit.json || { status=$?; cat audit.json; exit "$status"; }
+          cat audit.json
+      - name: Preserve audit report even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: privy-audit-evidence
+          path: experiments/privy-onboarding/audit.json
+          if-no-files-found: warn
+          retention-days: 7
       - run: npm run build
