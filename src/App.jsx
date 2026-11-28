@@ -212,8 +212,8 @@ export default function App() {
   const networkMatches=expectedNetwork==="sepolia"?chainId==="0xaa36a7":expectedNetwork==="mainnet"?chainId==="0x1":false;
   const currentStats=networkMatches&&stats?.address===activeContract?stats:null;
   const ready=Boolean(connected&&account&&currentStats&&!statsError&&!loadingStats);
-  // Mainnet issuance paused in this candidate pending a verified metadata repair.
-  const mintMetadataReady=LOCAL_EVM_TEST&&expectedNetwork==="sepolia";
+  // A verified current snapshot is required; unavailable RPC evidence never enables mint.
+  const mintMetadataReady=Boolean(currentStats?.mintMetadataReady);
   const busy=minting||burning||withdrawing;
   const isOwner=Boolean(ready&&currentStats.owner.toLowerCase()===account.toLowerCase());
 
@@ -445,7 +445,7 @@ export default function App() {
                 <details className="contract-details"><summary>{es?"Red y contrato":"Network & contract"}</summary><p className="addr">{activeContract|| (es?"Contrato no disponible.":"Contract unavailable.")}</p>{activeContract&&expectedNetwork&&<a href={(expectedNetwork==="sepolia"?"https://sepolia.etherscan.io/address/":"https://etherscan.io/address/")+activeContract} target="_blank" rel="noopener noreferrer">{es?"Consultar contrato en Etherscan":"View contract on Etherscan"}</a>}</details>
                 {loadingStats&&<p className="note">{tr.loadingStats}</p>}{statsError&&<p className="warn">{statsError}</p>}
                 {!currentStats&&<p className="warn" role="status">{es?"Datos financieros no verificados; operaciones deshabilitadas.":"Financial data not verified; operations disabled."}</p>}
-                {!mintMetadataReady&&<p className="warn" role="status">{es?"Emisión Mainnet temporalmente pausada en esta versión mientras verificamos la metadata audiovisual. Tus NFT existentes y su redención no cambian.":"Mainnet mint temporarily paused in this version while audiovisual metadata is verified. Existing NFTs and redemption are unchanged."}</p>}
+                {!mintMetadataReady&&<p className="warn" role="status">{es?"Emisión no habilitada: falta verificar la base de metadatos, la red o la finalidad. Tus NFT existentes y su redención no cambian.":"Mint unavailable: metadata base, network or finality verification is pending. Existing NFTs and redemption are unchanged."}</p>}
                 <button className="mint-button" onClick={handleMint} disabled={!ready||busy||!mintMetadataReady||currentStats.availableToMint<=0}>{minting?tr.minting:tr.mintAction(nextMintNumber)}</button>
                 <p className="note">{es?"Revisa el importe y la red en tu cartera antes de firmar. El identificador definitivo se obtiene del recibo de la transacción.":"Review the amount and network in your wallet before signing. The final identifier comes from the transaction receipt."}</p>
               </div>

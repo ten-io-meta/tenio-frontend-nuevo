@@ -18,6 +18,7 @@ if (typeof window !== "undefined" && window.ethereum) {
 import { BrowserProvider, Contract, formatEther, parseEther, getAddress } from "ethers";
 import { validateReserveSnapshot, normalizeTokenId } from "./financial-safety.mjs";
 import ABI from "./UmbralFragment.json";
+import {MAINNET_MINT_RELEASED,verifyUmbralMintContext} from "./umbral-mint-guard.mjs";
 
 // ---------- ENV ----------
 const FIXED_ADDR   = import.meta.env.VITE_CONTRACT_ADDRESS?.trim();
@@ -237,7 +238,13 @@ export async function getStats(activeAddr,chainIdHex=null,explicit=null) {
   ]);
   validateReserveSnapshot({live,price,refund,cap,reserve,balance,minted});
   await assertNetwork(inferExpectedNetworkFromAddress(activeAddr));
-  return {address:activeAddr,blockTag,owner,maxSupply:Number(cap),mintedHistoric:Number(minted),
+  const expected=inferExpectedNetworkFromAddress(activeAddr);
+  let mintMetadataReady=LOCAL_EVM_TEST&&expected==="sepolia";
+  if(MAINNET_MINT_RELEASED&&expected==="mainnet"){
+    try{mintMetadataReady=await verifyUmbralMintContext((method,params)=>provider.send(method,params),activeAddr);}catch{mintMetadataReady=false;}
+  }
+  await assertNetwork(expected);
+  return {address:activeAddr,blockTag,owner,mintMetadataReady,maxSupply:Number(cap),mintedHistoric:Number(minted),
     supplyLive:Number(live),burned:Number(minted-live),mintPrice:formatEther(price),burnRefund:formatEther(refund),
     requiredReserveEth:formatEther(reserve),contractBalanceEth:formatEther(balance),
     withdrawableEth:formatEther(balance-reserve),availableToMint:Number(cap-minted)};
@@ -270,11 +277,18 @@ function receiptEvent(receipt,c,eventName,predicate) {
   return null;
 }
 export async function mintNext(activeAddr,metadataCidOrPath,expectedAccount) {
-  if(!LOCAL_EVM_TEST||inferExpectedNetworkFromAddress(activeAddr)!=="sepolia")throw new Error("Mainnet mint paused pending verified metadata");
+  const expected=inferExpectedNetworkFromAddress(activeAddr);
+  const local=LOCAL_EVM_TEST&&expected==="sepolia";
+  if(!local&&(!MAINNET_MINT_RELEASED||expected!=="mainnet"))throw new Error("Mainnet mint paused pending verified metadata");
+  if(metadataCidOrPath!=="metadata.json")throw new Error("Unexpected mint metadata suffix");
   const s=await getStats(activeAddr);
   if(s.availableToMint<=0) throw new Error("Collection exhausted");
   const c=await getWriteContract(activeAddr,expectedAccount), price=await c.MINT_PRICE();
-  if(price!==parseEther(s.mintPrice)) throw new Error("Mint price changed");
+  if(price!==parseEther(s.mintPrice)||(!local&&price!==parseEther("0.012"))) throw new Error("Mint price changed");
+  if(!local){
+    if(!s.mintMetadataReady)throw new Error("Mainnet mint metadata not verified");
+    await verifyUmbralMintContext((method,params)=>window.ethereum.request({method,params}),activeAddr);
+  }
   await assertWriteContext(activeAddr,expectedAccount);
   const receipt=await (await c.mintFragment(metadataCidOrPath,{value:price})).wait();
   const event=receiptEvent(receipt,c,"Transfer",p=>p.from==="0x0000000000000000000000000000000000000000"&&p.to.toLowerCase()===expectedAccount.toLowerCase());
