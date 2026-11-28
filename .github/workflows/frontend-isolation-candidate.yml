@@ -1,0 +1,49 @@
+name: Frontend isolation candidate
+on:
+  push:
+    branches: [discovery/public-knowledge-v1]
+    paths: ['.github/workflows/frontend-isolation-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  isolation-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Remove Solidity-only tooling from the frontend installation candidate
+        run: |
+          node --input-type=module <<'EOF'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const p=JSON.parse(readFileSync('package.json','utf8'));
+          delete p.dependencies['@openzeppelin/contracts'];
+          for(const name of Object.keys(p.devDependencies)) {
+            if(name.startsWith('@nomicfoundation/')||['@types/chai','@types/chai-as-promised','@types/mocha','chai','forge-std','hardhat','mocha','truffle-flattener'].includes(name)) delete p.devDependencies[name];
+          }
+          writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          EOF
+          npm install --package-lock-only --ignore-scripts
+          npm audit fix --package-lock-only --ignore-scripts || true
+          npm ci --ignore-scripts
+      - name: Candidate audits
+        run: |
+          npm audit --omit=dev --audit-level=high || true
+          npm audit --audit-level=high || true
+      - name: Build and run isolated regression
+        run: |
+          npm run build
+          node scripts/check-financial-safety.mjs
+          node scripts/check-browser-regression.mjs
+      - name: Export public candidate manifest and lock
+        run: |
+          node --input-type=module <<'EOF'
+          import {readFileSync} from 'node:fs';
+          for (const name of ['package.json','package-lock.json']) {
+            const data=JSON.stringify(JSON.parse(readFileSync(name,'utf8')));
+            for(let offset=0;offset<data.length;offset+=3000)
+              console.log('TENIO_CANDIDATE '+name+' '+offset+' '+data.slice(offset,offset+3000));
+            console.log('TENIO_CANDIDATE_END '+name+' '+data.length);
+          }
+          EOF
