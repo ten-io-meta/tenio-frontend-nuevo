@@ -220,7 +220,7 @@ export default function App() {
   const expectedNetwork=inferExpectedNetworkFromAddress(activeContract);
   const networkMatches=expectedNetwork==="sepolia"?chainId==="0xaa36a7":expectedNetwork==="mainnet"?chainId==="0x1":false;
   const currentStats=networkMatches&&stats?.address===activeContract?stats:null;
-  const ready=Boolean(connected&&account&&currentStats&&!statsError&&!loadingStats);
+  const ready=Boolean(connected&&account&&currentStats&&!statsError&&!loadingStats&&!connecting);
   // A verified current snapshot is required; unavailable RPC evidence never enables mint.
   const mintMetadataReady=Boolean(currentStats?.mintMetadataReady);
   const busy=minting||burning||withdrawing;
@@ -261,6 +261,11 @@ export default function App() {
       if(!accs?.[0])throw Error("No authorized account");
       raw.on?.("accountsChanged",onAcc);raw.on?.("chainChanged",onChain);raw.on?.("disconnect",onDisconnect);
       cleanupWallet.current=()=>{raw.removeListener?.("accountsChanged",onAcc);raw.removeListener?.("chainChanged",onChain);raw.removeListener?.("disconnect",onDisconnect);};
+      // Only after an explicit wallet choice, never on page load or in response to a chain event.
+      if(!LOCAL_EVM_TEST&&await session.request({method:"eth_chainId"})!=="0x1"){
+        try{await session.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x1"}]});}
+        catch{requireWallet(session);setConnectError(es?"Acepta el cambio a Ethereum Mainnet en tu cartera para continuar. Puedes reintentarlo.":"Approve the switch to Ethereum Mainnet in your wallet to continue. You can retry.");}
+      }
       const [current,network]=await Promise.all([session.request({method:"eth_accounts"}),session.request({method:"eth_chainId"})]);
       requireWallet(session);if(!current?.[0])throw Error("No authorized account");
       setWalletChoice(choice);setChainId(network);onAcc(current);
@@ -300,6 +305,8 @@ export default function App() {
   const displayStats=currentStats||reference;
   const derived=deriveNumbers(displayStats);
   const hasProvider=wallets.length>0;
+  const preferredWallets=wallets.filter(w=>/^(metamask|rabby(?: wallet)?)$/i.test(w.name)).sort((a,b)=>Number(/rabby/i.test(a.name))-Number(/rabby/i.test(b.name)));
+  const otherWallets=wallets.filter(w=>!preferredWallets.includes(w));
   const shownNetwork=currentStats?currentNetworkName():"Ethereum Mainnet";
   const formatNum=n=>typeof n==="number"?n.toLocaleString(es?"es-ES":"en-US"):"—";
   const doc="/discover/"+(es?"es":"en")+"/";
@@ -313,7 +320,7 @@ export default function App() {
 
   async function selectNetwork(network){
     setStats(null);setOwned([]);setOwnedVerified(false);
-    try{await ensureNetwork(network);setChainId(await getChainId());}
+    try{await ensureNetwork(network);setChainId(await getChainId());setConnectError("");}
     catch(e){setStatsError(e?.message||"Network switch rejected");}
   }
   const handleUseMainnet=()=>selectNetwork("mainnet");
@@ -459,9 +466,12 @@ export default function App() {
                 <div className="connection"><span className={connected?"dot ok":"dot off"}/>{connected?tr.connectedYes(account):tr.connectedNo}</div>
                 {connected&&walletChoice&&<p className="note wallet-name">{es?"Cartera: ":"Wallet: "}{walletChoice.name}</p>}
                 <p className="note">{LOCAL_EVM_TEST?(es?"Laboratorio local · sin fondos reales.":"Local laboratory · no real funds."):(es?"Ethereum Mainnet · 0,012 ETH de emisión + gas.":"Ethereum Mainnet · 0.012 ETH mint + gas.")}</p>
-                {!LOCAL_EVM_TEST&&connected&&chainId!=="0x1"&&<button disabled={busy} onClick={handleUseMainnet}>{es?"Cambiar a Ethereum Mainnet":"Switch to Ethereum Mainnet"}</button>}
+                {!LOCAL_EVM_TEST&&connected&&chainId!=="0x1"&&<button disabled={busy||connecting} onClick={handleUseMainnet}>{es?"Cambiar a Ethereum Mainnet":"Switch to Ethereum Mainnet"}</button>}
                 {connected?<button className="disconnect-button" onClick={handleDisconnect} disabled={busy||connecting}>{es?"Desconectar wallet":"Disconnect wallet"}</button>:<button className="connect-button" onClick={handleConnect} disabled={busy||connecting||!hasProvider}>{connecting?(es?"Conectando…":"Connecting…"):tr.btnConnect}</button>}
-                {!connected&&choosing&&<div className="wallet-choices" role="group" aria-label={es?"Elegir cartera":"Choose wallet"}>{wallets.map(w=><button key={w.id} type="button" disabled={connecting||busy} onClick={()=>connectChoice(w)}>{w.name}</button>)}</div>}
+                {!connected&&choosing&&<div className="wallet-picker" role="group" aria-label={es?"Elegir cartera":"Choose wallet"}>
+                  <div className="wallet-choices">{(preferredWallets.length?preferredWallets:otherWallets).map(w=><button key={w.id} type="button" disabled={connecting||busy} onClick={()=>connectChoice(w)}>{w.name}</button>)}</div>
+                  {preferredWallets.length>0&&otherWallets.length>0&&<details className="other-wallets"><summary>{es?"Otras carteras compatibles":"Other compatible wallets"}</summary><div className="wallet-choices">{otherWallets.map(w=><button key={w.id} type="button" disabled={connecting||busy} onClick={()=>connectChoice(w)}>{w.name}</button>)}</div></details>}
+                </div>}
                 {connected&&<p className="note">{es?"Para cambiar de cartera, desconecta y elige otra. Puedes revocar el permiso del sitio desde tu extensión.":"To change wallets, disconnect and choose another. You can revoke site permission in your extension."}</p>}
                 {!hasProvider&&<p className="warn">{es?"No se detecta una cartera Ethereum. Abre la web con una cartera compatible, como MetaMask, para consultar la red y participar.":"No Ethereum wallet detected. Open the site with a compatible wallet, such as MetaMask, to read the network and participate."}</p>}
                 {connectError&&<p className="warn" role="status">{connectError}</p>}
@@ -476,7 +486,19 @@ export default function App() {
             <section className="holdings-panel">
               <h2>{es?"Tus fragmentos y redención":"Your fragments & redemption"}</h2>
               <div className="owned"><b>{verifiedHoldings?tr.yourFrags(owned.length):(es?"Fragmentos de tu cartera: —":"Your wallet's fragments: —")}</b>
-                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id}><b>#{id}</b><div className="row"><button className="ghost" disabled={!ready||busy} onClick={()=>handleInspectNFT(id)}>{es?"Ver mi NFT":"View my NFT"}</button><button className="ghost" disabled={!ready||busy} onClick={()=>handleAddToMM(id)}>{tr.addMM}</button><button className="ghost" disabled={!ready||busy} onClick={()=>setBurnId(id)}>{es?"Seleccionar para quema":"Select for burn"}</button></div></li>)}</ul>}
+                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id} className="owned-artwork">
+                  <div className="owned-art-media"><video src="/umbral-web.mp4" poster="/og-tenio.jpg" controls playsInline preload="none" aria-label={es?"Vista audiovisual de la colección UMBRAL":"UMBRAL collection audiovisual preview"}/></div>
+                  <div className="owned-art-info">
+                    <p className="eyebrow">TEN.IO / 00 · UMBRAL</p>
+                    <h3>{es?"Entre el 1 y el 0":"Between 1 and 0"}</h3>
+                    <p className="owned-art-number">#{id}<span>{es?"Fragmento de la colección":"Collection fragment"}</span></p>
+                    <p className="owned-art-verified">{es?"Propiedad comprobada en la red":"Ownership checked on-chain"}</p>
+                    <p className="note">{es?"Capítulo 00 · vista audiovisual de la colección, 22 s.":"Chapter 00 · collection audiovisual preview, 22 s."}</p>
+                    <dl className="owned-art-facts"><div><dt>{es?"Red":"Network"}</dt><dd>{shownNetwork}</dd></div><div><dt>{es?"Redención si la quema se completa":"Redemption on successful burn"}</dt><dd>{currentStats.burnRefund} ETH</dd></div></dl>
+                    <div className="owned-art-actions"><button className="owned-art-open" disabled={!ready||busy} onClick={()=>handleInspectNFT(id)}>{es?"Ver mi NFT":"View my NFT"}</button><button className="ghost" disabled={!ready||busy} onClick={()=>handleAddToMM(id)}>{es?"Añadir a mi cartera":"Add to my wallet"}</button></div>
+                    <details className="owned-art-details"><summary>{es?"Identidad y gestión":"Identity and management"}</summary><p className="note">{es?"Contrato":"Contract"}: {activeContract}</p><a href={(LOCAL_EVM_TEST?"https://sepolia.etherscan.io/nft/":"https://etherscan.io/nft/")+activeContract+"/"+id} target="_blank" rel="noopener noreferrer">{es?"Consultar NFT en Ethereum":"View NFT on Ethereum"}</a><button className="ghost" disabled={!ready||busy} onClick={()=>setBurnId(id)}>{es?"Seleccionar para quema":"Select for burn"}</button></details>
+                  </div>
+                </li>)}</ul>}
                 {ownedError&&<div className="warn">{ownedError}</div>}
               </div>
               <div className="burn-panel"><h3>{es?"Quemar un fragmento":"Burn a fragment"}</h3><p>{es?"Destruye de forma definitiva un NFT que te pertenece y, si la operación se completa, recibe el ETH definido por el contrato.":"Permanently destroy an NFT you own and, if successful, receive the ETH defined by the contract."}</p>

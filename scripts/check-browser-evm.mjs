@@ -75,6 +75,7 @@ try{
  assert.equal(await c.mintedEver(),1n);assert.equal(await c.ownerOf(1),account);assert.equal(await c.requiredReserve(),parseEther('0.01'));
  await click('/^Cerrar$|^Close$/');
  await wait(bodyHas('Mintear fragmento #2'),'refreshed mint counter');
+ await wait('!!document.querySelector(".owned-artwork") && document.querySelector(".owned-artwork").innerText.includes("#1") && document.querySelector(".owned-artwork video").getAttribute("src")==="/umbral-web.mp4"','collector artwork card');
  await click('/Ver mi NFT/');await wait('!!document.querySelector("dialog[open] .receipt-number")','owned NFT inspection');await click('/^Cerrar$|^Close$/');
  await wait('document.querySelector(".metric.live strong").textContent==="1" && document.querySelector(".metric.burned strong").textContent==="0" && document.querySelector(".snapshot-tag").innerText==="Sepolia"','verified live supply display');
 

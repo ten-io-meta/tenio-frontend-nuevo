@@ -116,15 +116,15 @@ try{
  assert.equal(await evaluate('window.__tenioMock.calls.some(x=>/sendTransaction|sign|sendRawTransaction/i.test(x))'),false);
  await wait('document.body.innerText.includes("Datos financieros no verificados") || document.body.innerText.includes("Financial data not verified")','unverified snapshot warning');
  assert.equal(await evaluate('(()=>{const b=Array.from(document.querySelectorAll("button")).filter(b=>/Mintear fragmento|Mint fragment|^Quemar$|^Burn$/.test(b.textContent.trim()));return b.length===2&&b.every(x=>x.disabled);})()'),true);
- assert.equal(await evaluate('window.__tenioMock.calls.includes("wallet_switchEthereumChain")'),false);
+ assert.equal(await evaluate('window.__tenioMock.calls.filter(x=>x==="wallet_switchEthereumChain").length'),1,"one automatic Mainnet switch after explicit connection");
  await evaluate('document.querySelector(".disconnect-button").click()');
  await wait('!!document.querySelector(".connect-button") && document.querySelector(".owned b").textContent.includes("—")','disconnect clears state');
  await go('/?walletMock=1');await wait('!!document.querySelector(".connect-button")','no automatic reconnect on navigation');
  assert.equal(await evaluate('window.__tenioMock.calls.includes("eth_requestAccounts")'),false);
  await call('Page.addScriptToEvaluateOnNewDocument',{source:'('+function(){
-   const calls={MetaMask:[],Rabby:[]};
+   const calls={MetaMask:[],Rabby:[],Brave:[],Ronin:[]};
    window.__multiCalls=calls;
-   for(const [name,account] of [['MetaMask','0x0000000000000000000000000000000000005678'],['Rabby','0x0000000000000000000000000000000000009999']]){
+   for(const [name,account] of [['MetaMask','0x0000000000000000000000000000000000005678'],['Rabby','0x0000000000000000000000000000000000009999'],['Brave','0x0000000000000000000000000000000000007777'],['Ronin','0x0000000000000000000000000000000000008888']]){
      const provider={on(){},removeListener(){},async request({method}){calls[name].push(method);if(method==='eth_accounts'||method==='eth_requestAccounts')return [account];if(method==='eth_chainId')return '0x1';throw Error('mock read unavailable');}};
      window.addEventListener('eip6963:requestProvider',()=>window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{info:{name,uuid:name,rdns:name},provider}})));
      if(name==='Rabby')window.ethereum=provider;
@@ -134,6 +134,9 @@ try{
  assert.equal(await evaluate('window.__multiCalls.MetaMask.length+window.__multiCalls.Rabby.length'),0,'no automatic wallet request');
  await evaluate('document.querySelector(".connect-button").click()');
  await wait('!!document.querySelector(".wallet-choices")','explicit wallet chooser');
+ assert.equal(await evaluate('Array.from(document.querySelectorAll(".wallet-picker > .wallet-choices button")).map(b=>b.textContent).join(",")'),"MetaMask,Rabby");
+ assert.equal(await evaluate('document.querySelector(".other-wallets").open'),false);
+ assert.equal(await evaluate('document.querySelectorAll(".other-wallets button").length'),2);
  await evaluate('Array.from(document.querySelectorAll(".wallet-choices button")).find(b=>b.textContent==="MetaMask").click()');
  await wait('document.querySelector(".connection").textContent.includes("0000000000000000000000000000000000005678")','MetaMask explicitly selected');
  assert.equal(await evaluate('window.__multiCalls.Rabby.length'),0,'Rabby not contacted');
@@ -145,5 +148,17 @@ try{
  await wait('document.querySelector(".connection").textContent.includes("0000000000000000000000000000000000009999")','Rabby explicitly selected');
  assert.equal(await evaluate('Object.values(window.__multiCalls).flat().some(m=>/sendTransaction|sign/i.test(m))'),false);
  console.log('Explicit multi-wallet selection, local disconnect and no automatic reconnection passed.');
- console.log('Mock wallet connect/reject and failed RPC fail-closed passed; no automatic switch, signing or transaction calls.');
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:'('+function(){
+   const calls=[];window.__rejectSwitch=calls;
+   const provider={on(){},removeListener(){},async request({method}){calls.push(method);if(method==='eth_accounts'||method==='eth_requestAccounts')return ['0x0000000000000000000000000000000000004321'];if(method==='eth_chainId')return '0xaa36a7';if(method==='wallet_switchEthereumChain')throw Object.assign(Error('user declined'),{code:4001});throw Error('unexpected call');}};
+   window.addEventListener('eip6963:requestProvider',()=>window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{info:{name:'RejectSwitch',uuid:'reject',rdns:'reject'},provider}})));
+ }.toString()+')();'});
+ await go('/?rejectSwitch=1');await wait('!!document.querySelector(".connect-button")','switch rejection ready');
+ await evaluate('document.querySelector(".connect-button").click()');await wait('!!document.querySelector(".other-wallets")','other wallets available');
+ await evaluate('document.querySelector(".other-wallets").open=true;Array.from(document.querySelectorAll(".other-wallets button")).find(b=>b.textContent==="RejectSwitch").click()');
+ await wait('document.querySelector(".connection").textContent.includes("0000000000000000000000000000000000004321")','rejected switch account');
+ assert.equal(await evaluate('window.__rejectSwitch.filter(x=>x==="wallet_switchEthereumChain").length'),1);
+ assert.equal(await evaluate('document.querySelector(".mint-button").disabled && document.querySelector(".owned b").textContent.includes("—")'),true);
+ console.log('Rejected network switch leaves holdings unknown and mint disabled.');
+ console.log('Mock wallet connect/reject, explicit-connection Mainnet switch and failed RPC fail-closed passed; no signing or transaction calls.');
 }finally{ws?.close();chrome.kill();server.kill();await delay(500);await rm(profile,{recursive:true,force:true}).catch(()=>{});}
