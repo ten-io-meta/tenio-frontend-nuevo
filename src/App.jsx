@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {discoverWallets,selectWallet,clearWallet,selectedWallet,requireWallet} from "./web3/wallet-session.mjs";
 import { normalizeTokenId } from "./web3/financial-safety.mjs";
 import {
   ensureNetwork,
@@ -15,7 +16,6 @@ import {
   addToMetamask,
   withdrawAllSurplus,
   withdrawSurplus,
-  hasWindowEthereum,
 } from "./web3/TENIOFragmentConnection";
 import "./App.css";
 import {readNftMetadata,recoverLegacyUmbralMedia} from "./web3/nft-media.mjs";
@@ -182,6 +182,13 @@ export default function App() {
   }
 
   // ---- blockchain state ----
+  const [wallets,setWallets]=useState([]);
+  const [walletChoice,setWalletChoice]=useState(null);
+  const [choosing,setChoosing]=useState(false);
+  const [connecting,setConnecting]=useState(false);
+  const connectingRef=useRef(false);
+  const cleanupWallet=useRef(()=>{});
+  const walletEpoch=useRef(0);
   const [connected, setConnected] = useState(false);
   const [account, setAccount] = useState("");
   const [chainId, setChainId] = useState(null);
@@ -213,62 +220,93 @@ export default function App() {
   const expectedNetwork=inferExpectedNetworkFromAddress(activeContract);
   const networkMatches=expectedNetwork==="sepolia"?chainId==="0xaa36a7":expectedNetwork==="mainnet"?chainId==="0x1":false;
   const currentStats=networkMatches&&stats?.address===activeContract?stats:null;
-  const ready=Boolean(connected&&account&&currentStats&&!statsError&&!loadingStats);
+  const ready=Boolean(connected&&account&&currentStats&&!statsError&&!loadingStats&&!connecting);
   // A verified current snapshot is required; unavailable RPC evidence never enables mint.
   const mintMetadataReady=Boolean(currentStats?.mintMetadataReady);
   const busy=minting||burning||withdrawing;
   const isOwner=Boolean(ready&&currentStats.owner.toLowerCase()===account.toLowerCase());
 
-  /* Suscripción a cambios de cuenta/red */
-  useEffect(() => {
-    if (!hasWindowEthereum()) return;
-
-    const onAcc = (acc) => {
-      const a = (acc && acc[0]) || "";
-      setStats(null); setOwned([]);setOwnedVerified(false);
-      setAccount(a);
-      setConnected(!!a);
+  useEffect(()=>{
+    const stop=discoverWallets(window,setWallets);
+    return ()=>{stop();cleanupWallet.current();clearWallet();};
+  },[]);
+  function resetWalletData(){
+    walletEpoch.current++;setRefreshEpoch(v=>v+1);
+    setStats(null);setOwned([]);setOwnedVerified(false);setStatsError("");setOwnedError("");setBurnId("");setWithdrawPartialAmt("");
+  }
+  function disconnectLocal(session=selectedWallet()){
+    if(selectedWallet()!==session)return;
+    cleanupWallet.current();cleanupWallet.current=()=>{};
+    clearWallet(session);resetWalletData();setAccount("");setChainId(null);
+    setConnected(false);setWalletChoice(null);setChoosing(false);setLoadingStats(false);
+  }
+  function handleDisconnect(){
+    disconnectLocal();setConnectError("");
+  }
+  async function connectChoice(choice){
+    if(connectingRef.current||busy)return;
+    connectingRef.current=true;setConnecting(true);setChoosing(false);setConnectError("");
+    disconnectLocal();const session=selectWallet(choice.provider);
+    const onAcc=acc=>{
+      if(selectedWallet()!==session)return;
+      const next=acc?.[0]||"";
+      if(!next){disconnectLocal(session);return;}
+      resetWalletData();setAccount(next);setConnected(true);
     };
-    const onChain = (id) => {setStats(null);setOwned([]);setOwnedVerified(false);setChainId(id);};
-
-    window.ethereum
-      .request({ method: "eth_accounts" })
-      .then(onAcc)
-      .catch(() => {});
-    window.ethereum.on?.("accountsChanged", onAcc);
-    window.ethereum.on?.("chainChanged", onChain);
-    getChainId().then(setChainId).catch(() => {});
-
-    return () => {
-      window.ethereum?.removeListener?.("accountsChanged", onAcc);
-      window.ethereum?.removeListener?.("chainChanged", onChain);
-    };
-  }, []);
+    const onChain=id=>{if(selectedWallet()===session){resetWalletData();setChainId(id);}};
+    const onDisconnect=()=>disconnectLocal(session);
+    const raw=choice.provider;
+    try{
+      const accs=await getAccounts();requireWallet(session);
+      if(!accs?.[0])throw Error("No authorized account");
+      raw.on?.("accountsChanged",onAcc);raw.on?.("chainChanged",onChain);raw.on?.("disconnect",onDisconnect);
+      cleanupWallet.current=()=>{raw.removeListener?.("accountsChanged",onAcc);raw.removeListener?.("chainChanged",onChain);raw.removeListener?.("disconnect",onDisconnect);};
+      // Only after an explicit wallet choice, never on page load or in response to a chain event.
+      if(!LOCAL_EVM_TEST&&await session.request({method:"eth_chainId"})!=="0x1"){
+        try{await session.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x1"}]});}
+        catch{requireWallet(session);setConnectError(es?"Acepta el cambio a Ethereum Mainnet en tu cartera para continuar. Puedes reintentarlo.":"Approve the switch to Ethereum Mainnet in your wallet to continue. You can retry.");}
+      }
+      const [current,network]=await Promise.all([session.request({method:"eth_accounts"}),session.request({method:"eth_chainId"})]);
+      requireWallet(session);if(!current?.[0])throw Error("No authorized account");
+      setWalletChoice(choice);setChainId(network);onAcc(current);
+    }catch(e){
+      disconnectLocal(session);
+      setConnectError(es?"No se pudo conectar la cartera. Comprueba la extensión o acepta la solicitud.":"Wallet connection failed. Check the extension or approve the request.");
+    }finally{connectingRef.current=false;setConnecting(false);}
+  }
+  function handleConnect(){
+    if(wallets.length===1)void connectChoice(wallets[0]);
+    else setChoosing(v=>!v);
+  }
 
   /* One polling loop; ignore responses from a superseded network or account. */
   useEffect(()=>{
     let alive=true, pending=false;
     setStats(null);setOwned([]);setOwnedVerified(false);setStatsError("");setOwnedError("");
-    if(!activeContract||!networkMatches){setLoadingStats(false);return;}
+    if(!connected||!account||!activeContract||!networkMatches){setLoadingStats(false);return;}
+    const session=selectedWallet(),epoch=walletEpoch.current;
+    const current=()=>alive&&selectedWallet()===session&&walletEpoch.current===epoch;
     async function tick(){
-      if(!alive||pending)return;
+      if(!current()||pending)return;
       pending=true;setLoadingStats(true);
-      try{const s=await getStats(activeContract);if(alive){setStats(s);setStatsError("");}}
-      catch(e){if(alive){setStats(null);setStatsError(e?.message||"Unverified Ethereum data");}}
-      finally{if(alive)setLoadingStats(false);}
-      if(account){try{const ids=await getOwnedFragments(activeContract,account);if(alive){setOwned(ids);setOwnedVerified(true);setOwnedError("");}}
-      catch(e){if(alive){setOwned([]);setOwnedVerified(false);setOwnedError(e?.message||"Unverified holdings");}}}
+      try{const s=await getStats(activeContract);if(current()){setStats(s);setStatsError("");}}
+      catch(e){if(current()){setStats(null);setStatsError(e?.message||"Unverified Ethereum data");}}
+      finally{if(current())setLoadingStats(false);}
+      if(account){try{const ids=await getOwnedFragments(activeContract,account);if(current()){setOwned(ids);setOwnedVerified(true);setOwnedError("");}}
+      catch(e){if(current()){setOwned([]);setOwnedVerified(false);setOwnedError(e?.message||"Unverified holdings");}}}
       pending=false;
     }
     tick();const timer=setInterval(tick,15000);
     return()=>{alive=false;clearInterval(timer);};
-  },[activeContract,account,chainId,networkMatches,refreshEpoch]);
+  },[activeContract,account,chainId,networkMatches,refreshEpoch,connected,walletChoice]);
   // An independently recorded Mainnet observation, NEVER used for transaction readiness.
   // Do not mix it with the selected test network or call it live data.
   const reference={maxSupply:1000,mintedHistoric:11,supplyLive:7,burned:4,availableToMint:989,mintPrice:"0.012",burnRefund:"0.01",blockTag:26510298};
   const displayStats=currentStats||reference;
   const derived=deriveNumbers(displayStats);
-  const hasProvider=Boolean(hasWindowEthereum());
+  const hasProvider=wallets.length>0;
+  const preferredWallets=wallets.filter(w=>/^(metamask|rabby(?: wallet)?)$/i.test(w.name)).sort((a,b)=>Number(/rabby/i.test(a.name))-Number(/rabby/i.test(b.name)));
+  const otherWallets=wallets.filter(w=>!preferredWallets.includes(w));
   const shownNetwork=currentStats?currentNetworkName():"Ethereum Mainnet";
   const formatNum=n=>typeof n==="number"?n.toLocaleString(es?"es-ES":"en-US"):"—";
   const doc="/discover/"+(es?"es":"en")+"/";
@@ -280,23 +318,9 @@ export default function App() {
     setStats(null);setOwned([]);setOwnedVerified(false);setRefreshEpoch(v=>v+1);
   }
 
-  const handleConnect = async () => {
-    try {
-      setConnectError("");
-      const accs = await getAccounts();
-      const a = accs?.[0] || "";
-      setAccount(a);
-      setConnected(!!a);
-      setChainId(await getChainId());
-    } catch (e) {
-      setConnectError(es?"No se pudo conectar la cartera. Comprueba la extensión o acepta la solicitud.":"Wallet connection failed. Check the extension or approve the request.");
-      console.warn(e);
-    }
-  };
-
   async function selectNetwork(network){
     setStats(null);setOwned([]);setOwnedVerified(false);
-    try{await ensureNetwork(network);setChainId(await getChainId());}
+    try{await ensureNetwork(network);setChainId(await getChainId());setConnectError("");}
     catch(e){setStatsError(e?.message||"Network switch rejected");}
   }
   const handleUseMainnet=()=>selectNetwork("mainnet");
@@ -342,9 +366,10 @@ export default function App() {
 
   // ----- metamask add -----
   function openNFTReceipt({tokenId,txHash=null,contract,wallet,networkName}){
+    const session=selectedWallet();
     window.showMintSuccessModal?.({tokenId,txHash,contract,wallet,networkName,lang,
-      inspect:tokenId?async()=>{const info=await inspectOwnedNFT(contract,tokenId,wallet);const recovered=recoverLegacyUmbralMedia({networkName,contract,tokenId,uri:info.uri});return {...info,media:recovered||await readNftMetadata(info.uri).catch(()=>null)};}:null,
-      watch:tokenId?()=>addToMetamask(contract,tokenId,wallet):null});
+      inspect:tokenId?async()=>{requireWallet(session);const info=await inspectOwnedNFT(contract,tokenId,wallet);const recovered=recoverLegacyUmbralMedia({networkName,contract,tokenId,uri:info.uri});return {...info,media:recovered||await readNftMetadata(info.uri).catch(()=>null)};}:null,
+      watch:tokenId?()=>{requireWallet(session);return addToMetamask(contract,tokenId,wallet);}:null});
   }
   const handleInspectNFT=async id=>{
     if(!ready||busy||!await waitForModalsReady())return;
@@ -439,9 +464,15 @@ export default function App() {
               <p className="note">{es?"La quema es irreversible. No equivale a vender el NFT ni garantiza recuperar el precio de adquisición.":"Burning is irreversible. It is not an NFT sale and does not guarantee recovery of the purchase price."}</p>
               <div className="wallet-panel">
                 <div className="connection"><span className={connected?"dot ok":"dot off"}/>{connected?tr.connectedYes(account):tr.connectedNo}</div>
+                {connected&&walletChoice&&<p className="note wallet-name">{es?"Cartera: ":"Wallet: "}{walletChoice.name}</p>}
                 <p className="note">{LOCAL_EVM_TEST?(es?"Laboratorio local · sin fondos reales.":"Local laboratory · no real funds."):(es?"Ethereum Mainnet · 0,012 ETH de emisión + gas.":"Ethereum Mainnet · 0.012 ETH mint + gas.")}</p>
-                {!LOCAL_EVM_TEST&&hasProvider&&chainId!=="0x1"&&<button disabled={busy} onClick={handleUseMainnet}>{es?"Cambiar a Ethereum Mainnet":"Switch to Ethereum Mainnet"}</button>}
-                <button className="connect-button" onClick={handleConnect} disabled={busy||!hasProvider}>{tr.btnConnect}</button>
+                {!LOCAL_EVM_TEST&&connected&&chainId!=="0x1"&&<button disabled={busy||connecting} onClick={handleUseMainnet}>{es?"Cambiar a Ethereum Mainnet":"Switch to Ethereum Mainnet"}</button>}
+                {connected?<button className="disconnect-button" onClick={handleDisconnect} disabled={busy||connecting}>{es?"Desconectar wallet":"Disconnect wallet"}</button>:<button className="connect-button" onClick={handleConnect} disabled={busy||connecting||!hasProvider}>{connecting?(es?"Conectando…":"Connecting…"):tr.btnConnect}</button>}
+                {!connected&&choosing&&<div className="wallet-picker" role="group" aria-label={es?"Elegir cartera":"Choose wallet"}>
+                  <div className="wallet-choices">{(preferredWallets.length?preferredWallets:otherWallets).map(w=><button key={w.id} type="button" disabled={connecting||busy} onClick={()=>connectChoice(w)}>{w.name}</button>)}</div>
+                  {preferredWallets.length>0&&otherWallets.length>0&&<details className="other-wallets"><summary>{es?"Otras carteras compatibles":"Other compatible wallets"}</summary><div className="wallet-choices">{otherWallets.map(w=><button key={w.id} type="button" disabled={connecting||busy} onClick={()=>connectChoice(w)}>{w.name}</button>)}</div></details>}
+                </div>}
+                {connected&&<p className="note">{es?"Para cambiar de cartera, desconecta y elige otra. Puedes revocar el permiso del sitio desde tu extensión.":"To change wallets, disconnect and choose another. You can revoke site permission in your extension."}</p>}
                 {!hasProvider&&<p className="warn">{es?"No se detecta una cartera Ethereum. Abre la web con una cartera compatible, como MetaMask, para consultar la red y participar.":"No Ethereum wallet detected. Open the site with a compatible wallet, such as MetaMask, to read the network and participate."}</p>}
                 {connectError&&<p className="warn" role="status">{connectError}</p>}
                 <details className="contract-details"><summary>{es?"Red y contrato":"Network & contract"}</summary><p className="addr">{activeContract|| (es?"Contrato no disponible.":"Contract unavailable.")}</p>{activeContract&&expectedNetwork&&<a href={(expectedNetwork==="sepolia"?"https://sepolia.etherscan.io/address/":"https://etherscan.io/address/")+activeContract} target="_blank" rel="noopener noreferrer">{es?"Consultar contrato en Etherscan":"View contract on Etherscan"}</a>}</details>
@@ -455,7 +486,19 @@ export default function App() {
             <section className="holdings-panel">
               <h2>{es?"Tus fragmentos y redención":"Your fragments & redemption"}</h2>
               <div className="owned"><b>{verifiedHoldings?tr.yourFrags(owned.length):(es?"Fragmentos de tu cartera: —":"Your wallet's fragments: —")}</b>
-                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id}><b>#{id}</b><div className="row"><button className="ghost" disabled={!ready||busy} onClick={()=>handleInspectNFT(id)}>{es?"Ver mi NFT":"View my NFT"}</button><button className="ghost" disabled={!ready||busy} onClick={()=>handleAddToMM(id)}>{tr.addMM}</button><button className="ghost" disabled={!ready||busy} onClick={()=>setBurnId(id)}>{es?"Seleccionar para quema":"Select for burn"}</button></div></li>)}</ul>}
+                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id} className="owned-artwork">
+                  <div className="owned-art-media"><video src="/umbral-web.mp4" poster="/og-tenio.jpg" controls playsInline preload="none" aria-label={es?"Vista audiovisual de la colección UMBRAL":"UMBRAL collection audiovisual preview"}/></div>
+                  <div className="owned-art-info">
+                    <p className="eyebrow">TEN.IO / 00 · UMBRAL</p>
+                    <h3>{es?"Entre el 1 y el 0":"Between 1 and 0"}</h3>
+                    <p className="owned-art-number">#{id}<span>{es?"Fragmento de la colección":"Collection fragment"}</span></p>
+                    <p className="owned-art-verified">{es?"Propiedad comprobada en la red":"Ownership checked on-chain"}</p>
+                    <p className="note">{es?"Capítulo 00 · vista audiovisual de la colección, 22 s.":"Chapter 00 · collection audiovisual preview, 22 s."}</p>
+                    <dl className="owned-art-facts"><div><dt>{es?"Red":"Network"}</dt><dd>{shownNetwork}</dd></div><div><dt>{es?"Redención si la quema se completa":"Redemption on successful burn"}</dt><dd>{currentStats.burnRefund} ETH</dd></div></dl>
+                    <div className="owned-art-actions"><button className="owned-art-open" disabled={!ready||busy} onClick={()=>handleInspectNFT(id)}>{es?"Ver mi NFT":"View my NFT"}</button><button className="ghost" disabled={!ready||busy} onClick={()=>handleAddToMM(id)}>{es?"Añadir a mi cartera":"Add to my wallet"}</button></div>
+                    <details className="owned-art-details"><summary>{es?"Identidad y gestión":"Identity and management"}</summary><p className="note">{es?"Contrato":"Contract"}: {activeContract}</p><a href={(LOCAL_EVM_TEST?"https://sepolia.etherscan.io/nft/":"https://etherscan.io/nft/")+activeContract+"/"+id} target="_blank" rel="noopener noreferrer">{es?"Consultar NFT en Ethereum":"View NFT on Ethereum"}</a><button className="ghost" disabled={!ready||busy} onClick={()=>setBurnId(id)}>{es?"Seleccionar para quema":"Select for burn"}</button></details>
+                  </div>
+                </li>)}</ul>}
                 {ownedError&&<div className="warn">{ownedError}</div>}
               </div>
               <div className="burn-panel"><h3>{es?"Quemar un fragmento":"Burn a fragment"}</h3><p>{es?"Destruye de forma definitiva un NFT que te pertenece y, si la operación se completa, recibe el ETH definido por el contrato.":"Permanently destroy an NFT you own and, if successful, receive the ETH defined by the contract."}</p>

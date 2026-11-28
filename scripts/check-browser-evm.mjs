@@ -9,9 +9,12 @@ const rpc='http://127.0.0.1:8545';
 const provider=new JsonRpcProvider(rpc,11155111,{staticNetwork:true,cacheTimeout:-1});
 const anvil=spawn(process.env.ANVIL_BIN||'anvil',['--host','127.0.0.1','--port','8545','--chain-id','11155111','--hardfork','prague','--silent'],{stdio:'ignore'});
 let server,chrome,ws;
+let stage='initialization';
+const mark=(label)=>{stage=label;console.log('TENIO_BROWSER_STAGE '+label);};
+const watchdog=setTimeout(()=>{console.error('TENIO_BROWSER_DEADLINE '+stage);ws?.close();chrome?.kill();server?.kill();anvil.kill();provider.destroy();process.exit(1);},240000);
 const base='http://127.0.0.1:4173';
 const profile=await mkdtemp(join(tmpdir(),'tenio-browser-'));
-async function retry(fn,label){let last;for(let i=0;i<80;i++){try{const v=await fn();if(v)return v;}catch(e){last=e;}await delay(250);}throw Error(label+': '+(last?.message||'timeout'));}
+async function retry(fn,label){mark(label);let last;const end=Date.now()+25000;while(Date.now()<end){try{const v=await fn();if(v)return v;}catch(e){last=e;}await delay(250);}throw Error(label+': '+(last?.message||'timeout'));}
 try{
  await retry(async()=> (await provider.send('eth_chainId',[]))==='0xaa36a7','local Anvil');
  const signer=await provider.getSigner(0), bob=await provider.getSigner(1);
@@ -31,12 +34,13 @@ try{
  await retry(async()=> (await fetch(base)).ok,'local preview');
  const target=await retry(async()=> (await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(x=>x.type==='page'),'Chrome target');
  ws=new WebSocket(target.webSocketDebuggerUrl);
- await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+ mark('Chrome WebSocket handshake');
+ await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Chrome WebSocket handshake timeout')),10000);ws.addEventListener('open',()=>{clearTimeout(t);resolve();},{once:true});ws.addEventListener('error',()=>{clearTimeout(t);reject(Error('Chrome WebSocket handshake failed'));},{once:true});});
  let id=0;const pending=new Map();
  ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const {resolve,reject,timer}=pending.get(m.id);clearTimeout(timer);pending.delete(m.id);if(m.error)reject(Error(m.error.message));else resolve(m.result);}});
  const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;const timer=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout '+method));},15000);pending.set(n,{resolve,reject,timer});ws.send(JSON.stringify({id:n,method,params}));});
  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
- await call('Page.enable');await call('Network.enable');await call('Network.setBlockedURLs',{urls:['https://*']});
+ mark('CDP setup');await call('Page.enable');await call('Network.enable');await call('Network.setBlockedURLs',{urls:['https://*']});
  const go=async path=>{await call('Page.navigate',{url:base+path});await retry(()=>evaluate('location.href === '+JSON.stringify(base+path)+' && document.readyState !== "loading"'),'navigation '+path);};
  const wait=async (expression,label)=>retry(()=>evaluate(expression),label);
 
@@ -63,18 +67,23 @@ try{
  const click=async re=>{const q=button(re);await wait('!!('+q+')&&!('+q+').disabled','enabled '+re);await evaluate(q+'.click()');};
  const input=async (sel,value)=>evaluate('(()=>{const e=document.querySelector('+JSON.stringify(sel)+');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(value)+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
  const bodyHas=s=>'document.body.innerText.includes('+JSON.stringify(s)+')';
+ await wait('!!document.querySelector(".connect-button:not(:disabled)")','local wallet discovered');
  await click('/Conectar wallet|Connect wallet/');await wait(bodyHas(account),'connected account');
  await click('/Mintear fragmento|Mint fragment/');
  await wait(bodyHas('Simulación completada.'),'mint modal');
  await wait('!!document.querySelector("dialog[open] .receipt-number") && document.querySelector(".receipt-number").textContent==="#0001"','exact receipt token');
  await wait(bodyHas('Propiedad comprobada · metadata no disponible'),'unsupported metadata fail closed');
- await click('/Añadir a mi cartera/');
+ // The collector card has the same label; exercise the receipt action, not the card.
+ const receiptImport='Array.from(document.querySelectorAll("dialog[open] button")).find(b=>/Añadir a mi cartera|Add to my wallet/.test(b.textContent.trim()))';
+ await wait('!!('+receiptImport+')&&!('+receiptImport+').disabled','receipt import button enabled');
+ await evaluate(receiptImport+'.click()');
  await wait('window.__localWallet.watches.length===1','explicit wallet import');
  assert.equal(await evaluate('window.__localWallet.watches[0].options.tokenId'),"1");
  assert.equal(await evaluate('window.__localWallet.sends.length'),1,'import is not an on-chain transaction');
  assert.equal(await c.mintedEver(),1n);assert.equal(await c.ownerOf(1),account);assert.equal(await c.requiredReserve(),parseEther('0.01'));
  await click('/^Cerrar$|^Close$/');
  await wait(bodyHas('Mintear fragmento #2'),'refreshed mint counter');
+ await wait('!!document.querySelector(".owned-artwork") && document.querySelector(".owned-artwork").innerText.includes("#1") && document.querySelector(".owned-artwork video").getAttribute("src")==="/umbral-web.mp4"','collector artwork card');
  await click('/Ver mi NFT/');await wait('!!document.querySelector("dialog[open] .receipt-number")','owned NFT inspection');await click('/^Cerrar$|^Close$/');
  await wait('document.querySelector(".metric.live strong").textContent==="1" && document.querySelector(".metric.burned strong").textContent==="0" && document.querySelector(".snapshot-tag").innerText==="Sepolia"','verified live supply display');
 
@@ -98,6 +107,7 @@ try{
  assert.equal(BigInt(await provider.send('eth_getBalance',[address,'latest'])),0n);assert.equal(await c.mintedEver(),1n);
  assert.equal(await evaluate('window.__localWallet.sends.length'),4);
  // Separate local instance: demonstrate existing URI immutability and future base repair.
+ mark('local metadata gas experiment');
  const metaTest=await new ContractFactory(art.abi,art.evm.bytecode.object,signer).deploy('ipfs://old/',account);await metaTest.waitForDeployment();
  const mintValue=parseEther('0.012');
  const firstMintTx=await metaTest.mintFragment('metadata.json',{value:mintValue});
@@ -143,6 +153,7 @@ try{
  // Exercise the exact old and user-pinned candidate URIs on a separate local instance.
  const oldBase='ipfs://bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/';
  const newBase='ipfs://bafybeicxoc6wxedafqgnxf4usunyc4rypye5jjqd4rmlmrvelgxfsnrjou/';
+ mark('exact metadata candidate experiment');
  const actual=await new ContractFactory(art.abi,art.evm.bytecode.object,signer).deploy(oldBase,account);await actual.waitForDeployment();
  const localAddress=await actual.getAddress();
  async function localSend(fn,args,value=0n){
@@ -169,4 +180,4 @@ try{
  console.log('TENIO_EXACT_METADATA_CANDIDATE '+JSON.stringify({oldBase,newBase,legacyUnchanged:true,futureUri:await actual.tokenURI(2),reserveWei:(await actual.requiredReserve()).toString(),loopbackOnly:true,remoteMediaVerified:false}));
  console.log('TENIO_METADATA_LOCAL_PROOF '+JSON.stringify({legacyUnchanged:true,futureBaseApplied:true,reserveUnchangedPerNFT:true,loopbackOnly:true}));
  console.log('TENIO_LOCAL_INTEGRATION '+JSON.stringify({chainId:11155111,loopbackOnly:true,mint:1,transferExternal:1,burn:1,cancelledBurn:1,partialWithdrawal:1,fullWithdrawal:1,uiTransactions:4,finalReserveWei:'0',finalBalanceWei:'0',realFunds:false}));
-}finally{ws?.close();chrome?.kill();server?.kill();anvil.kill();await delay(500);provider.destroy();await rm(profile,{recursive:true,force:true}).catch(()=>{});}
+}catch(error){console.error('TENIO_BROWSER_FAILURE '+stage,error);throw error;}finally{clearTimeout(watchdog);ws?.close();chrome?.kill();server?.kill();anvil.kill();await delay(500);provider.destroy();await rm(profile,{recursive:true,force:true}).catch(()=>{});}
