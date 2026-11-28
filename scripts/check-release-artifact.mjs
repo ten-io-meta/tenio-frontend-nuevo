@@ -12,14 +12,19 @@ async function visit(dir){
   assert(!s.isSymbolicLink(),'symlink '+p);
   if(s.isDirectory()){assert(/^(?:assets|discover|discover\/(?:es|en))$/.test(p),'unexpected directory '+p);await visit(file);continue;}
   assert(s.isFile(),'unexpected file type '+p);
-  assert(/^(?:index\.html|modals-tenio\.js|og-tenio\.jpg|que-es-tenio\.html|robots\.txt|sitemap\.xml|vite\.svg|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|discover\/style\.css|discover\/(?:es|en)\/[a-z0-9-]+\.html)$/.test(p),'unexpected build file '+p);
+  assert(/^(?:index\.html|modals-tenio\.js|og-tenio\.jpg|umbral-web\.mp4|que-es-tenio\.html|robots\.txt|sitemap\.xml|vite\.svg|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|discover\/style\.css|discover\/(?:es|en)\/[a-z0-9-]+\.html)$/.test(p),'unexpected build file '+p);
   const bytes=await readFile(file);entries.push({path:p,bytes:bytes.length,sha256:sha(bytes)});
   if(p.endsWith('.html')&&p.startsWith('discover/')){
    const html=bytes.toString('utf8');assert(html.includes('rel="canonical" href="'+origin+'/'+p+'"'),'wrong canonical '+p);
   }
  }
 }
-await visit(root);entries.sort((a,b)=>a.path.localeCompare(b.path,'en'));
+await visit(root);
+const video=entries.find(x=>x.path==='umbral-web.mp4');
+assert(video,'missing local UMBRAL video');
+assert.equal(video.bytes,2448395,'UMBRAL video size mismatch');
+assert.equal(video.sha256,'e44691f854c6e6e2a13423033cdc2208dc3d0823db177c37eb5fbcb5424342a3','UMBRAL video SHA-256 mismatch');
+entries.sort((a,b)=>a.path.localeCompare(b.path,'en'));
 assert.equal(entries.filter(x=>/^discover\/(?:es|en)\/.*\.html$/.test(x.path)).length,50);
 const rootHtml=await readFile(join(root,'index.html'),'utf8');
 assert(rootHtml.includes('href="'+origin+'/"'));

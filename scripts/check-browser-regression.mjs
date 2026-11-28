@@ -28,11 +28,18 @@ try{
   assert.equal(await evaluate('Boolean(document.querySelector(".app .right nav a"))'),true);
   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'UMBRAL overflow '+width);
   assert.equal(await evaluate('document.querySelector(".artwork-links a").href.includes("bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/umbral.mp4")'),true,'configured public artwork link');
-  // External network is intentionally blocked in this regression. Check bounded fallback, not real decoding.
-  for(let i=0;i<3;i++){await evaluate('document.querySelector(".artwork-player video")?.dispatchEvent(new Event("error"))');await delay(100);}
+  // External network is blocked: prove actual same-origin decoding and time progression.
+  await wait('(()=>{const v=document.querySelector(".artwork-player video");return !!v&&v.currentSrc===location.origin+"/umbral-web.mp4"&&v.readyState>=2&&v.videoWidth===720&&v.videoHeight===1080&&v.duration>21&&v.duration<22})()','local MP4 decoded');
+  await evaluate('document.querySelector(".artwork-player video").play().then(()=>true)');
+  await wait('document.querySelector(".artwork-player video")?.currentTime>0.15','native video playback');
+  console.log('TENIO_LOCAL_VIDEO '+JSON.stringify(await evaluate('(()=>{const v=document.querySelector(".artwork-player video");return {source:v.currentSrc,duration:v.duration,width:v.videoWidth,height:v.videoHeight,currentTime:v.currentTime}})()')));
+  // Force failure of both the local asset and external fallbacks, then retry the local asset.
+  await call('Network.setBlockedURLs',{urls:['https://*',base+'/umbral-web.mp4']});
+  await evaluate('document.querySelector(".artwork-player video").dispatchEvent(new Event("error"))');
   await wait('!!document.querySelector(".artwork-links button")','video error recovery');
+  await call('Network.setBlockedURLs',{urls:['https://*']});
   await evaluate('document.querySelector(".artwork-links button").click()');
-  assert.equal(await evaluate('!!document.querySelector(".artwork-player")'),true,'retry keeps player');
+  await wait('(()=>{const v=document.querySelector(".artwork-player video");return !!v&&v.currentSrc===location.origin+"/umbral-web.mp4"&&v.readyState>=2})()','retry restores local video');
 
   assert.equal(await evaluate('document.querySelector(".data-source").innerText.includes("histórica") || document.querySelector(".data-source").innerText.includes("Historical")'),true,'reference must be labeled');
   assert.equal(await evaluate('document.querySelector(".metric.live strong").textContent==="7" && document.querySelector(".metric.burned strong").textContent==="4"'),true,'reference supply');

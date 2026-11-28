@@ -109,12 +109,14 @@ const defaultHeroPath="bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h
 const configuredHeroPath=(import.meta.env.VITE_UMBRAL_VIDEO_IPFS || "").trim().replace(/^ipfs:\/\//,"");
 const heroPath=/^b[a-z2-7]+\/umbral\.mp4$/.test(configuredHeroPath)?configuredHeroPath:defaultHeroPath;
 const heroHosts=["ipfs.io","aquamarine-impossible-yak-800.mypinata.cloud","gateway.pinata.cloud"];
-const heroSource=(index)=>"https://"+heroHosts[index]+"/ipfs/"+heroPath;
+const heroOriginal=(index)=>"https://"+heroHosts[index]+"/ipfs/"+heroPath;
+const heroSources=["/umbral-web.mp4",...heroHosts.map((_,index)=>heroOriginal(index))];
+const heroSource=index=>heroSources[index];
 function UmbralArtwork({es}){
  const [attempt,setAttempt]=useState({index:0,cycle:0});
  const [loaded,setLoaded]=useState(false);
  const [motion,setMotion]=useState(()=>!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
- const {index,cycle}=attempt, exhausted=index>=heroHosts.length;
+ const {index,cycle}=attempt, exhausted=index>=heroSources.length;
  useEffect(()=>{
   const q=window.matchMedia("(prefers-reduced-motion: reduce)");
   const update=()=>setMotion(!q.matches);q.addEventListener("change",update);
@@ -132,9 +134,9 @@ function UmbralArtwork({es}){
   return ()=>clearTimeout(timeout);
  },[loaded,index,cycle,exhausted]);
  return <div className="artwork-player">
-  <div className="art-frame">{exhausted?<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>:<video key={index+":"+cycle} className="video" src={heroSource(index)} poster="/og-tenio.jpg" playsInline loop controls muted autoPlay={motion} preload="metadata" onLoadedMetadata={()=>setLoaded(true)} onCanPlay={()=>setLoaded(true)} onError={advance}/>}</div>
-  <div className="artwork-status" role="status">{exhausted?(es?"No se pudo cargar el vídeo desde los gateways.":"Video unavailable from the gateways.") : loaded?(es?"Pieza original de UMBRAL · activa el sonido si lo deseas.":"Original UMBRAL artwork · enable sound if desired."):(es?"Cargando la pieza original…":"Loading the original artwork…")}</div>
-  <div className="artwork-links"><a className="umbral-link" href={heroSource(0)} target="_blank" rel="noopener noreferrer">{es?"Abrir vídeo original ↗":"Open original video ↗"}</a>{exhausted&&<button type="button" onClick={()=>{setLoaded(false);setAttempt(old=>({index:0,cycle:old.cycle+1}));}}>{es?"Reintentar":"Retry"}</button>}</div>
+  <div className="art-frame">{exhausted?<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>:<video key={index+":"+cycle} className="video" src={heroSource(index)} poster="/og-tenio.jpg" playsInline loop controls muted autoPlay={motion} preload="metadata" onCanPlay={()=>setLoaded(true)} onError={advance}/>}</div>
+  <div className="artwork-status" role="status">{exhausted?(es?"No se pudo cargar el vídeo local ni desde IPFS.":"Video unavailable locally and from IPFS.") : loaded?(es?"UMBRAL · activa el sonido si lo deseas.":"UMBRAL artwork · enable sound if desired."):(es?"Cargando la pieza original…":"Loading the original artwork…")}</div>
+  <div className="artwork-links"><a className="umbral-link" href={heroOriginal(0)} target="_blank" rel="noopener noreferrer">{es?"Abrir vídeo original ↗":"Open original video ↗"}</a>{exhausted&&<button type="button" onClick={()=>{setLoaded(false);setAttempt(old=>({index:0,cycle:old.cycle+1}));}}>{es?"Reintentar":"Retry"}</button>}</div>
  </div>;
 }
 
