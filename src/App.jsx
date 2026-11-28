@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { ethers } from "ethers";
-import ABI from "./web3/ABI.json";
+import { normalizeTokenId } from "./web3/financial-safety.mjs";
 import {
-  __env,
-  getHeroVideoHttp,
+  ensureNetwork,
+  LOCAL_EVM_TEST,
+  inferExpectedNetworkFromAddress,
   getChainId,
   getAccounts,
   getActiveAddressFromChain,
-  getCounterOffset,
   getStats,
   getOwnedFragments,
-  getTokenURI,
+  inspectOwnedNFT,
   mintNext,
   burn as burnTx,
   addToMetamask,
@@ -19,14 +18,13 @@ import {
   hasWindowEthereum,
 } from "./web3/TENIOFragmentConnection";
 import "./App.css";
+import {readNftMetadata,recoverLegacyUmbralMedia} from "./web3/nft-media.mjs";
 
 /* ---------- i18n ---------- */
 const T = {
   es: {
     brand: "TEN.IO Fragment",
     title: "EL UMBRAL – Frontend",
-    btnSepolia: "Usar Sepolia",
-    btnMainnet: "Usar Mainnet",
     btnConnect: "Conectar wallet",
     connectedYes: (acc) => `Conectado: ${acc}`,
     connectedNo: "Conectado: No conectado",
@@ -67,8 +65,6 @@ const T = {
   en: {
     brand: "TEN.IO Fragment",
     title: "THE THRESHOLD – Frontend",
-    btnSepolia: "Use Sepolia",
-    btnMainnet: "Use Mainnet",
     btnConnect: "Connect wallet",
     connectedYes: (acc) => `Connected: ${acc}`,
     connectedNo: "Connected: Not connected",
@@ -108,20 +104,45 @@ const T = {
   },
 };
 
-/* Utilidad ipfs:// -> https://ipfs.io/ipfs/  */
-function ipfsToHttp(url) {
-  if (!url) return "";
-  return url.replace("ipfs://", "https://ipfs.io/ipfs/");
+// Restore the public artwork locator used by production; NFT metadata is independent.
+const defaultHeroPath="bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/umbral.mp4";
+const configuredHeroPath=(import.meta.env.VITE_UMBRAL_VIDEO_IPFS || "").trim().replace(/^ipfs:\/\//,"");
+const heroPath=/^b[a-z2-7]+\/umbral\.mp4$/.test(configuredHeroPath)?configuredHeroPath:defaultHeroPath;
+const heroHosts=["ipfs.io","aquamarine-impossible-yak-800.mypinata.cloud","gateway.pinata.cloud"];
+const heroOriginal=(index)=>"https://"+heroHosts[index]+"/ipfs/"+heroPath;
+const heroSources=["/umbral-web.mp4",...heroHosts.map((_,index)=>heroOriginal(index))];
+const heroSource=index=>heroSources[index];
+function UmbralArtwork({es}){
+ const [attempt,setAttempt]=useState({index:0,cycle:0});
+ const [loaded,setLoaded]=useState(false);
+ const [motion,setMotion]=useState(()=>!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+ const {index,cycle}=attempt, exhausted=index>=heroSources.length;
+ useEffect(()=>{
+  const q=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const update=()=>setMotion(!q.matches);q.addEventListener("change",update);
+  return ()=>q.removeEventListener("change",update);
+ },[]);
+ function advance(){
+  setLoaded(false);
+  setAttempt(old=>old.index===index&&old.cycle===cycle?{index:index+1,cycle}:old);
+ }
+ useEffect(()=>{
+  if(loaded||exhausted)return;
+  const timeout=setTimeout(()=>{
+   setAttempt(old=>old.index===index&&old.cycle===cycle?{index:index+1,cycle}:old);
+  },12000);
+  return ()=>clearTimeout(timeout);
+ },[loaded,index,cycle,exhausted]);
+ return <div className="artwork-player">
+  <div className="art-frame">{exhausted?<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>:<video key={index+":"+cycle} className="video" src={heroSource(index)} poster="/og-tenio.jpg" playsInline loop controls muted autoPlay={motion} preload="metadata" onCanPlay={()=>setLoaded(true)} onError={advance}/>}</div>
+  <div className="artwork-status" role="status">{exhausted?(es?"No se pudo cargar el vídeo local ni desde IPFS.":"Video unavailable locally and from IPFS.") : loaded?(es?"UMBRAL · activa el sonido si lo deseas.":"UMBRAL artwork · enable sound if desired."):(es?"Cargando la pieza original…":"Loading the original artwork…")}</div>
+  <div className="artwork-links"><a className="umbral-link" href={heroOriginal(0)} target="_blank" rel="noopener noreferrer">{es?"Abrir vídeo original ↗":"Open original video ↗"}</a>{exhausted&&<button type="button" onClick={()=>{setLoaded(false);setAttempt(old=>({index:0,cycle:old.cycle+1}));}}>{es?"Reintentar":"Retry"}</button>}</div>
+ </div>;
 }
 
 /* Deriva métricas coherentes desde on-chain */
 function deriveNumbers(s) {
-  const total = s?.maxSupply ?? 1000;
-  const burned = s?.burned ?? 0;
-  const live = s?.supplyLive ?? 0;
-  const minted = burned + live;
-  const available = total - minted;
-  return { total, burned, live, minted, available };
+  return {total:s?.maxSupply??"—",burned:s?.burned??"—",live:s?.supplyLive??"—",minted:s?.mintedHistoric??"—",available:s?.availableToMint??"—"};
 }
 
 /* 🔁 Esperar a que modals-tenio.js esté cargado */
@@ -145,10 +166,13 @@ export default function App() {
   // ---- idioma ----
   const [lang, setLang] = useState(
     typeof window !== "undefined"
-      ? localStorage.getItem("lang") || "es"
+      ? (["es","en"].includes(new URLSearchParams(location.search).get("lang")) ? new URLSearchParams(location.search).get("lang") : localStorage.getItem("lang")) || "es"
       : "es"
   );
   const tr = T[lang] || T.es;
+  const es=lang!=="en";
+  useEffect(()=>{document.documentElement.lang=es?"es":"en";try{localStorage.setItem("lang",es?"es":"en");}catch{}},[es]);
+  useEffect(()=>{if(location.hash==="#mint")requestAnimationFrame(()=>document.getElementById("mint")?.scrollIntoView({block:"start"}));},[]);
 
   function changeLang(newLang) {
     setLang(newLang);
@@ -161,24 +185,23 @@ export default function App() {
   const [connected, setConnected] = useState(false);
   const [account, setAccount] = useState("");
   const [chainId, setChainId] = useState(null);
-  const [forceNet, setForceNet] = useState(null); // "sepolia" | "mainnet" | null
+  const forceNet = LOCAL_EVM_TEST ? "sepolia" : "mainnet";
 
   const activeContract = useMemo(
     () => getActiveAddressFromChain(chainId, forceNet),
     [chainId, forceNet]
   );
-  const counterOffset = useMemo(
-    () => getCounterOffset(chainId, forceNet),
-    [chainId, forceNet]
-  );
 
-  const [videoUrl, setVideoUrl] = useState("");
+
   const [stats, setStats] = useState(null);
+  const [refreshEpoch,setRefreshEpoch]=useState(0);
   const [loadingStats, setLoadingStats] = useState(false);
   const [statsError, setStatsError] = useState("");
 
   const [owned, setOwned] = useState([]);
   const [ownedError, setOwnedError] = useState("");
+  const [ownedVerified,setOwnedVerified]=useState(false);
+  const [connectError,setConnectError]=useState("");
 
   const [minting, setMinting] = useState(false);
   const [burning, setBurning] = useState(false);
@@ -187,15 +210,14 @@ export default function App() {
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawPartialAmt, setWithdrawPartialAmt] = useState("");
 
-  const [isOwner, setIsOwner] = useState(false);
-
-  /* Cargar URL del vídeo (gateway) */
-  useEffect(() => {
-    (async () => {
-      const raw = await getHeroVideoHttp();
-      setVideoUrl(ipfsToHttp(raw));
-    })();
-  }, []);
+  const expectedNetwork=inferExpectedNetworkFromAddress(activeContract);
+  const networkMatches=expectedNetwork==="sepolia"?chainId==="0xaa36a7":expectedNetwork==="mainnet"?chainId==="0x1":false;
+  const currentStats=networkMatches&&stats?.address===activeContract?stats:null;
+  const ready=Boolean(connected&&account&&currentStats&&!statsError&&!loadingStats);
+  // A verified current snapshot is required; unavailable RPC evidence never enables mint.
+  const mintMetadataReady=Boolean(currentStats?.mintMetadataReady);
+  const busy=minting||burning||withdrawing;
+  const isOwner=Boolean(ready&&currentStats.owner.toLowerCase()===account.toLowerCase());
 
   /* Suscripción a cambios de cuenta/red */
   useEffect(() => {
@@ -203,10 +225,11 @@ export default function App() {
 
     const onAcc = (acc) => {
       const a = (acc && acc[0]) || "";
+      setStats(null); setOwned([]);setOwnedVerified(false);
       setAccount(a);
       setConnected(!!a);
     };
-    const onChain = (id) => setChainId(id);
+    const onChain = (id) => {setStats(null);setOwned([]);setOwnedVerified(false);setChainId(id);};
 
     window.ethereum
       .request({ method: "eth_accounts" })
@@ -222,107 +245,61 @@ export default function App() {
     };
   }, []);
 
-  /* Carga inicial cuando cambia contrato o cuenta */
-  useEffect(() => {
-    if (!activeContract) return;
-    (async () => {
-      setLoadingStats(true);
-      setStatsError("");
-      try {
-        const s = await getStats(activeContract);
-        setStats(s);
-      } catch (e) {
-        setStatsError(e?.message || "Error loading stats.");
-      } finally {
-        setLoadingStats(false);
-      }
+  /* One polling loop; ignore responses from a superseded network or account. */
+  useEffect(()=>{
+    let alive=true, pending=false;
+    setStats(null);setOwned([]);setOwnedVerified(false);setStatsError("");setOwnedError("");
+    if(!activeContract||!networkMatches){setLoadingStats(false);return;}
+    async function tick(){
+      if(!alive||pending)return;
+      pending=true;setLoadingStats(true);
+      try{const s=await getStats(activeContract);if(alive){setStats(s);setStatsError("");}}
+      catch(e){if(alive){setStats(null);setStatsError(e?.message||"Unverified Ethereum data");}}
+      finally{if(alive)setLoadingStats(false);}
+      if(account){try{const ids=await getOwnedFragments(activeContract,account);if(alive){setOwned(ids);setOwnedVerified(true);setOwnedError("");}}
+      catch(e){if(alive){setOwned([]);setOwnedVerified(false);setOwnedError(e?.message||"Unverified holdings");}}}
+      pending=false;
+    }
+    tick();const timer=setInterval(tick,15000);
+    return()=>{alive=false;clearInterval(timer);};
+  },[activeContract,account,chainId,networkMatches,refreshEpoch]);
+  // An independently recorded Mainnet observation, NEVER used for transaction readiness.
+  // Do not mix it with the selected test network or call it live data.
+  const reference={maxSupply:1000,mintedHistoric:11,supplyLive:7,burned:4,availableToMint:989,mintPrice:"0.012",burnRefund:"0.01",blockTag:26510298};
+  const displayStats=currentStats||reference;
+  const derived=deriveNumbers(displayStats);
+  const hasProvider=Boolean(hasWindowEthereum());
+  const shownNetwork=currentStats?currentNetworkName():"Ethereum Mainnet";
+  const formatNum=n=>typeof n==="number"?n.toLocaleString(es?"es-ES":"en-US"):"—";
+  const doc="/discover/"+(es?"es":"en")+"/";
+  const docHome=es?"/discover/es/index.html":"/discover/en/index.html";
+  const verifiedHoldings=Boolean(connected&&account&&currentStats&&ownedVerified&&!ownedError);
 
-      if (account) {
-        try {
-          setOwned(await getOwnedFragments(activeContract, account));
-          setOwnedError("");
-        } catch (e) {
-          setOwned([]);
-          setOwnedError(e?.message || "Cannot get your fragments.");
-        }
-      } else {
-        setOwned([]);
-        setOwnedError("");
-      }
-    })();
-  }, [activeContract, account]);
-
-  /* Polling cada 15s para refrescar stats/owned */
-  useEffect(() => {
-    if (!activeContract) return;
-    let alive = true;
-
-    const tick = async () => {
-      try {
-        const s = await getStats(activeContract);
-        if (!alive) return;
-        setStats(s);
-      } catch {}
-      if (account) {
-        try {
-          const o = await getOwnedFragments(activeContract, account);
-          if (!alive) return;
-          setOwned(o);
-        } catch {}
-      }
-    };
-
-    const id = setInterval(tick, 15000);
-    tick();
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
-  }, [activeContract, account]);
-
-  /* detectar owner on-chain (Ownable.owner()) */
-  useEffect(() => {
-    (async () => {
-      try {
-        if (!activeContract || !account || !hasWindowEthereum()) {
-          setIsOwner(false);
-          return;
-        }
-        const provider = new ethers.BrowserProvider(window.ethereum);
-        const contract = new ethers.Contract(
-          activeContract,
-          ABI,
-          await provider
-        );
-        const ownerAddr = await contract.owner();
-        setIsOwner(ownerAddr?.toLowerCase() === account?.toLowerCase());
-      } catch {
-        setIsOwner(false);
-      }
-    })();
-  }, [activeContract, account]);
-
-  const derived = useMemo(() => deriveNumbers(stats), [stats]);
+  const nextMintNumber=currentStats?currentStats.mintedHistoric+1:"—";
+  function refreshAfterTransaction(){
+    setStats(null);setOwned([]);setOwnedVerified(false);setRefreshEpoch(v=>v+1);
+  }
 
   const handleConnect = async () => {
     try {
+      setConnectError("");
       const accs = await getAccounts();
       const a = accs?.[0] || "";
       setAccount(a);
       setConnected(!!a);
       setChainId(await getChainId());
     } catch (e) {
+      setConnectError(es?"No se pudo conectar la cartera. Comprueba la extensión o acepta la solicitud.":"Wallet connection failed. Check the extension or approve the request.");
       console.warn(e);
     }
   };
 
-  const handleUseSepolia = () => setForceNet("sepolia");
-  const handleUseMainnet = () => setForceNet("mainnet");
-
-  // siguiente número visual
-  const nextMintNumber = useMemo(() => {
-    return derived.minted + 1 + (counterOffset || 0);
-  }, [derived.minted, counterOffset]);
+  async function selectNetwork(network){
+    setStats(null);setOwned([]);setOwnedVerified(false);
+    try{await ensureNetwork(network);setChainId(await getChainId());}
+    catch(e){setStatsError(e?.message||"Network switch rejected");}
+  }
+  const handleUseMainnet=()=>selectNetwork("mainnet");
 
   // Helpers idioma y red para los modales
   function currentNetworkName() {
@@ -336,118 +313,56 @@ export default function App() {
   }
 
   // ----- MINT -----
-  const handleMint = async () => {
-    try {
-      setMinting(true);
-
-      const beforeStats = await getStats(activeContract);
-      const beforeMinted =
-        beforeStats?.mintedHistoric ??
-        (beforeStats?.minted ?? derived.minted);
-
-      const receipt = await mintNext(activeContract, "metadata.json");
-
-      const afterStats = await getStats(activeContract);
-      setStats(afterStats);
-      if (account) {
-        setOwned(await getOwnedFragments(activeContract, account));
-      }
-
-      const tokenId =
-        (afterStats?.mintedHistoric ??
-          (afterStats?.minted ?? derived.minted + 1)) ||
-        beforeMinted + 1;
-
-      const txHash = receipt?.hash || receipt?.transactionHash || "";
-
-      // ✅ esperamos a que modals-tenio.js haya expuesto las funciones
-      await waitForModalsReady();
-
-      window.showMintSuccessModal?.({
-        tokenId,
-        txHash,
-        networkName: currentNetworkName(),
-        wallet: account,
-        lang,
-      });
-    } catch (e) {
-      alert(`Error mint: ${e?.message || e}`);
-    } finally {
-      setMinting(false);
-    }
+  const handleMint=async()=>{
+    if(!ready||busy||!mintMetadataReady)return;
+    setMinting(true);
+    try{
+      const {receipt,tokenId}=await mintNext(activeContract,"metadata.json",account);
+      if(await waitForModalsReady())openNFTReceipt({tokenId,txHash:receipt.hash,contract:activeContract,wallet:account,networkName:currentNetworkName()});
+      await refreshAfterTransaction();
+    }catch(e){alert(e?.message||"Mint not confirmed");}
+    finally{setMinting(false);}
   };
-
-  // ----- BURN -----
-  const reallyBurn = async (id) => {
-    try {
-      const receipt = await burnTx(activeContract, id);
-
-      const afterStats = await getStats(activeContract);
-      setStats(afterStats);
-      if (account) {
-        setOwned(await getOwnedFragments(activeContract, account));
-      }
-
-      const txHash = receipt?.hash || receipt?.transactionHash || "";
-      const refundEth = afterStats?.burnRefund ?? stats?.burnRefund ?? 0;
-
-      // ✅ esperamos a que modals-tenio.js esté listo
-      await waitForModalsReady();
-
-      window.showBurnCompleteModal?.({
-        tokenId: id,
-        txHash,
-        networkName: currentNetworkName(),
-        wallet: account,
-        refundEth,
-        lang,
-      });
-    } catch (e) {
-      alert(`Error burn: ${e?.message || e}`);
-    } finally {
-      setBurning(false);
-    }
+  const reallyBurn=async(id)=>{
+    try{
+      const {receipt,refundEth}=await burnTx(activeContract,id,account);
+      if(await waitForModalsReady())window.showBurnCompleteModal?.({tokenId:id,txHash:receipt.hash,networkName:currentNetworkName(),wallet:account,refundEth:refundEth??"—",lang});
+      await refreshAfterTransaction();
+    }catch(e){alert(e?.message||"Burn not confirmed");}
+    finally{setBurning(false);}
   };
-
-  const handleBurn = async () => {
-    const id = Number(burnId);
-    if (!id || Number.isNaN(id)) return;
-
+  const handleBurn=async()=>{
+    if(!ready||busy)return;
+    let id;try{id=normalizeTokenId(burnId).toString();}catch(e){alert(e.message);return;}
     setBurning(true);
-
-    // ✅ esperamos a que modals-tenio.js esté listo ANTES del confirm modal
-    await waitForModalsReady();
-
-    window.showBurnConfirmModal?.({
-      tokenId: id,
-      networkName: currentNetworkName(),
-      lang,
-      onConfirm: async () => {
-        await reallyBurn(id);
-        setBurnId("");
-      },
-      onCancel: () => {
-        setBurning(false);
-      },
-    });
+    if(!await waitForModalsReady()){setBurning(false);return;}
+    window.showBurnConfirmModal({tokenId:id,networkName:currentNetworkName(),lang,
+      onConfirm:async()=>{await reallyBurn(id);setBurnId("");},onCancel:()=>setBurning(false)});
   };
 
   // ----- metamask add -----
+  function openNFTReceipt({tokenId,txHash=null,contract,wallet,networkName}){
+    window.showMintSuccessModal?.({tokenId,txHash,contract,wallet,networkName,lang,
+      inspect:tokenId?async()=>{const info=await inspectOwnedNFT(contract,tokenId,wallet);const recovered=recoverLegacyUmbralMedia({networkName,contract,tokenId,uri:info.uri});return {...info,media:recovered||await readNftMetadata(info.uri).catch(()=>null)};}:null,
+      watch:tokenId?()=>addToMetamask(contract,tokenId,wallet):null});
+  }
+  const handleInspectNFT=async id=>{
+    if(!ready||busy||!await waitForModalsReady())return;
+    openNFTReceipt({tokenId:id,contract:activeContract,wallet:account,networkName:currentNetworkName()});
+  };
   const handleAddToMM = async (id) => {
-    try {
-      const uri = await getTokenURI(activeContract, id);
-      await addToMetamask(activeContract, id, uri);
-    } catch (e) {
-      alert(`MetaMask error: ${e?.message || e}`);
-    }
+    if(!ready||busy)return;
+    try {const added=await addToMetamask(activeContract,id,account);alert(added===true?(es?"Solicitud aceptada por la cartera. Comprueba la pestaña NFT.":"Wallet accepted the request. Check the NFT tab."):(es?"No se confirmó la importación. Usa la dirección del contrato y el ID para importarlo manualmente.":"Import not confirmed. Use the contract address and ID to import manually."));}
+    catch(e){alert(es?"No se pudo importar automáticamente. Abre tu NFT para consultar contrato e ID.":"Automatic import unavailable. Open your NFT for contract and ID.");}
   };
 
   // OWNER withdrawals
   const handleWithdrawAll = async () => {
+    if(!ready||busy||!isOwner)return;
     try {
       setWithdrawing(true);
-      await withdrawAllSurplus(activeContract);
-      setStats(await getStats(activeContract));
+      await withdrawAllSurplus(activeContract,account);
+      await refreshAfterTransaction();
     } catch (e) {
       alert(`Error retirando excedente: ${e?.message || e}`);
     } finally {
@@ -456,13 +371,14 @@ export default function App() {
   };
 
   const handleWithdrawPartial = async () => {
-    const amt = Number(withdrawPartialAmt);
-    if (!amt || Number.isNaN(amt)) return;
+    if(!ready||busy||!isOwner)return;
+    const amt=withdrawPartialAmt.trim();
+    if(!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,18})?$/.test(amt))return;
     try {
       setWithdrawing(true);
-      await withdrawSurplus(activeContract, amt);
+      await withdrawSurplus(activeContract,amt,account);
       setWithdrawPartialAmt("");
-      setStats(await getStats(activeContract));
+      await refreshAfterTransaction();
     } catch (e) {
       alert(`Error retirando parcial: ${e?.message || e}`);
     } finally {
@@ -471,177 +387,87 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className="app umbral-app">
       <header className="header">
-        <div className="brand">{tr.brand}</div>
-        <h1>{tr.title}</h1>
-
-        {/* selector de idioma */}
-        <div className="langSwitch">
-          <button
-            className={lang === "es" ? "active" : ""}
-            onClick={() => changeLang("es")}
-          >
-            {tr.lang_es}
-          </button>
-          <button
-            className={lang === "en" ? "active" : ""}
-            onClick={() => changeLang("en")}
-          >
-            {tr.lang_en}
-          </button>
-                </div>
-
-    
-
+        <a className="app-brand" href={docHome}>TEN<span>.</span>IO</a>
+        <nav className="app-nav" aria-label={es?"Navegación principal":"Main navigation"}>
+          <a href={docHome}>{es?"Explorar TEN.IO":"Explore TEN.IO"}</a>
+          <a href="/#/vault">Vault</a>
+          <a href="/#/music">{es?"Música":"Music"}</a>
+        </nav>
+        <div className="langSwitch" aria-label={es?"Idioma":"Language"}>
+          <button className={es?"active":""} aria-pressed={es} onClick={()=>changeLang("es")}>ES</button>
+          <button className={!es?"active":""} aria-pressed={!es} onClick={()=>changeLang("en")}>EN</button>
+        </div>
       </header>
-
-      <main className="grid">
-        {/* IZQUIERDA: vídeo */}
-        <section className="left">
-          {videoUrl ? (
-            <video
-              className="video"
-              src={videoUrl}
-              playsInline
-              loop
-              autoPlay
-              controls
-              preload="metadata"
-            />
-          ) : (
-            <div className="no-media">Sin media</div>
-          )}
-        </section>
-
-        {/* DERECHA: panel */}
-        <section className="right">
-          <div className="connection">
-            <span className={connected ? "dot ok" : "dot off"} />
-            {connected ? tr.connectedYes(account) : tr.connectedNo}
-          </div>
-
-          <div className="addr">{activeContract || "<sin contrato>"}</div>
-
-                    <div className="row">
-            <button onClick={handleUseSepolia}>{tr.btnSepolia}</button>
-            <button onClick={handleUseMainnet}>{tr.btnMainnet}</button>
-            <button onClick={handleConnect}>{tr.btnConnect}</button>
-          </div>
-
-          <div className="row">
-  <a className="vaultButton" href="/#/vault">
-    ENTER THE VAULT
-  </a>
-</div>
-
-<div className="row">
-  <a className="vaultButton" href="/#/music">
-    MUSIC ARCHIVE
-  </a>
-</div>
-          <div className="stats">
-            <div>
-              <b>{tr.statsTotal}:</b> {derived.total}
+      <main className="umbral-main">
+        <div className="umbral-intro">
+          <div><p className="eyebrow">{es?"Capítulo 00 · Colección introductoria":"Chapter 00 · Introductory collection"}</p>
+          <h1>UMBRAL <span>{es?"El capítulo de entrada":"The threshold"}</span></h1>
+          <p>{es?"Una colección de arte audiovisual con un máximo histórico de 1.000 NFT. Son unidades de una colección, no 1.000 obras completas. Cada quema retira su identificador para siempre. UMBRAL aspira a completar su emisión para observar cómo evoluciona la colección en manos de sus propietarios.":"An audiovisual art collection with a lifetime cap of 1,000 NFTs. These are collection units, not 1,000 complete works. Each burn permanently retires its identifier. UMBRAL aims to complete issuance and observe how the collection evolves in its holders’ hands."}</p>
+          <div className="row"><a className="umbral-primary" href="#mint">{es?"Participar en UMBRAL":"Participate in UMBRAL"}</a><a className="umbral-link" href={doc+"umbral.html"}>{es?"Entender la colección":"Understand the collection"} →</a></div></div>
+          <div className="chapter-mark" aria-hidden="true">00<span> / TEN.IO</span></div>
+        </div>
+        <div className="grid">
+          <section className="left" aria-label={es?"Obra audiovisual":"Audiovisual work"}>
+            <UmbralArtwork es={es}/>
+            <div className="art-caption"><p className="note">{es?"Muestra audiovisual pública. La pieza original de UMBRAL muestra 22 segundos en el reproductor; no es una entrega del vídeo íntegro.":"Public audiovisual sample. UMBRAL’s original piece shows 22 seconds in the player; it is not delivery of the full-length video."}</p><p className="eyebrow">TEN.IO / F00</p><h2>{es?"Entre el 1 y el 0":"Between one and zero"}</h2><p>{es?"Explora la obra. No necesitas una cartera para escuchar la música ni recorrer el archivo.":"Explore the artwork. You do not need a wallet to listen to music or browse the archive."}</p>
+              <div className="row"><a className="umbral-link" href="/#/vault">{es?"Entrar en el Vault":"Enter the Vault"} →</a><a className="umbral-link" href="/#/music">{es?"Escuchar música":"Listen to music"} →</a></div>
             </div>
-            <div>
-              🧮 <b>{tr.statsMintedHist}:</b> {derived.minted}
-            </div>
-            <div>
-              ⚰️ <b>{tr.statsBurned}:</b> {derived.burned}
-            </div>
-            <div>
-              💎 <b>{tr.statsLive}:</b> {derived.live}
-            </div>
-            <div>
-              🪙 <b>{tr.statsAvail}:</b> {derived.available}
-            </div>
-
-            <div className="mt8">
-              <b>{tr.mintPrice}:</b> {stats?.mintPrice ?? 0} ETH + gas
-            </div>
-            <div>
-              <b>{tr.burnRefund}:</b> {stats?.burnRefund ?? 0} ETH
-            </div>
-
-            {isOwner && (
-              <div>
-                <b>{tr.withdrawable}:</b>{" "}
-                {(stats?.withdrawableEth ?? 0).toFixed(3)} ETH
+          </section>
+          <section className="right">
+            <section className="collection-panel">
+              <div className="panel-heading"><div><p className="eyebrow">{es?"Estado de la colección":"Collection status"}</p><h2>{es?"El ciclo de los fragmentos":"The fragment lifecycle"}</h2></div><span className={"snapshot-tag "+(currentStats?"verified":"")}>{shownNetwork}</span></div>
+              <p className="data-source">{currentStats?(es?"Lectura verificada · bloque ":"Verified read · block ")+currentStats.blockTag:(es?"Referencia histórica de Mainnet · bloque 26.510.298 (no actualizada en tiempo real).":"Historical Mainnet reference · block 26,510,298 (not live).")}</p>
+              <div className="supply-head"><div><strong>{formatNum(derived.minted)}</strong> <span>/ {formatNum(derived.total)}</span><p>{es?"Emitidos a lo largo de la historia":"Minted over the collection lifetime"}</p></div><span>{es?"Límite de emisión":"Lifetime mint cap"}<br/><b>{formatNum(derived.total)}</b></span></div>
+              <div className="supply-bar" role="img" aria-label={(es?"Vivos, quemados, sin emitir: ":"Alive, burned, unminted: ")+[derived.live,derived.burned,derived.available].join(", ")}>
+                <span className="live-segment" style={{width:(derived.live/derived.total*100)+"%"}}/><span className="burned-segment" style={{width:(derived.burned/derived.total*100)+"%"}}/><span className="available-segment" style={{width:(derived.available/derived.total*100)+"%"}}/>
               </div>
-            )}
-
-            {loadingStats && <div className="note">{tr.loadingStats}</div>}
-            {statsError && <div className="warn">{statsError}</div>}
-          </div>
-
-          <div className="row">
-            <button onClick={handleMint} disabled={minting || !connected}>
-              {minting ? tr.minting : tr.mintAction(nextMintNumber)}
-            </button>
-          </div>
-
-          <div className="row">
-            <input
-              placeholder={tr.burnInputPH}
-              value={burnId}
-              onChange={(e) => setBurnId(e.target.value)}
-            />
-            <button onClick={handleBurn} disabled={burning || !connected}>
-              {burning ? tr.burning : tr.burnBtn}
-            </button>
-          </div>
-
-          <div className="note small">
-            {tr.burnNotePrefix} {stats?.burnRefund ?? 0} {tr.burnNoteSuffix}
-          </div>
-
-          <div className="owned">
-            <div>
-              <b>{tr.yourFrags(owned.length)}</b>
-            </div>
-            {owned.length === 0 ? (
-              <div className="muted">{tr.noFrags}</div>
-            ) : (
-              <ul>
-                {owned.map((id) => (
-                  <li key={id}>
-                    #{id}{" "}
-                    <button className="ghost" onClick={() => handleAddToMM(id)}>
-                      {tr.addMM}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {ownedError && <div className="warn">{ownedError}</div>}
-          </div>
-
-          {isOwner && (
-            <div className="owner">
-              <div className="owner-title">{tr.ownerPanel}</div>
-              <div className="row">
-                <button onClick={handleWithdrawAll} disabled={withdrawing}>
-                  {tr.withdrawAll}
-                </button>
-                <input
-                  placeholder={tr.withdrawPartialPH}
-                  value={withdrawPartialAmt}
-                  onChange={(e) => setWithdrawPartialAmt(e.target.value)}
-                />
-                <button
-                  onClick={handleWithdrawPartial}
-                  disabled={withdrawing}
-                >
-                  {tr.withdrawPartialBtn}
-                </button>
+              <div className="metrics">
+                <div className="metric live"><span>{es?"Vivos · en circulación":"Alive · in circulation"}</span><strong>{formatNum(derived.live)}</strong><p>{es?"NFT emitidos que todavía existen y pueden pertenecer a una cartera. No es el número de titulares.":"Minted NFTs that still exist and can be held in a wallet. Not a holder count."}</p></div>
+                <div className="metric burned"><span>{es?"Quemados · retirados":"Burned · retired"}</span><strong>{formatNum(derived.burned)}</strong><p>{es?"Identificadores destruidos definitivamente. No vuelven a estar disponibles.":"Permanently destroyed identifiers. They cannot become available again."}</p></div>
+                <div className="metric available"><span>{es?"Sin emitir · disponibles":"Unminted · available"}</span><strong>{formatNum(derived.available)}</strong><p>{es?"Parte del límite histórico que todavía puede emitirse.":"The unused portion of the lifetime issuance cap."}</p></div>
               </div>
-              <div className="muted">
-                {tr.ownerExcess}: {(stats?.withdrawableEth ?? 0).toFixed(3)} ETH
+              <p className="equation">{es?"Emitidos = vivos + quemados. Límite = emitidos + sin emitir. La quema reduce los NFT vivos, no aumenta la cantidad disponible para emitir.":"Minted = alive + burned. Cap = minted + unminted. Burning reduces live NFTs; it does not reopen mint capacity."}</p>
+              <p>{es?"Al agotarse la emisión, solo las quemas reducen el suministro vivo. Los titulares deciden si conservan, transfieren, venden o queman sus NFT. El precio del mercado lo determinan los participantes y la demanda; el reembolso contractual es otro mecanismo.":"After issuance is exhausted, only burns reduce live supply. Holders decide whether to hold, transfer, sell or burn their NFTs. Market prices depend on participants and demand; the contractual refund is a separate mechanism."}</p><p className="note">{es?"La escasez por sí sola no garantiza demanda, precio ni rentabilidad.":"Scarcity alone does not guarantee demand, price or returns."}</p>
+            </section>
+            <section className="mint-panel" id="mint">
+              <div className="panel-heading"><div><p className="eyebrow">{es?"Participa · Capítulo 00":"Participate · Chapter 00"}</p><h2>{es?"Adquiere un NFT de UMBRAL":"Acquire an UMBRAL NFT"}</h2></div></div>
+              <p>{es?"Los importes siguientes corresponden a UMBRAL, no a las futuras colecciones.":"These amounts apply to UMBRAL, not future collections."}</p>
+              <p className="data-source">{currentStats?(es?"Importes de la red verificada: ":"Amounts from the verified network: ")+shownNetwork:(es?"Importes de referencia de UMBRAL en Mainnet; verifica la red antes de operar.":"Mainnet UMBRAL reference amounts; verify the network before transacting.")}</p>
+              <div className="price-grid"><div><span>{es?"Precio de emisión (mint)":"Mint price"}</span><strong>{displayStats.mintPrice} <small>ETH</small></strong><p>{es?"+ comisión de red (gas)":"+ network gas fee"}</p></div><div><span>{es?"ETH recuperable al quemar":"ETH redeemable on burn"}</span><strong>{displayStats.burnRefund} <small>ETH</small></strong><p>{es?"Si la quema se ejecuta correctamente; el gas se paga aparte.":"On successful burn; gas is paid separately."}</p></div></div>
+              <p className="note">{es?"La quema es irreversible. No equivale a vender el NFT ni garantiza recuperar el precio de adquisición.":"Burning is irreversible. It is not an NFT sale and does not guarantee recovery of the purchase price."}</p>
+              <div className="wallet-panel">
+                <div className="connection"><span className={connected?"dot ok":"dot off"}/>{connected?tr.connectedYes(account):tr.connectedNo}</div>
+                <p className="note">{LOCAL_EVM_TEST?(es?"Laboratorio local · sin fondos reales.":"Local laboratory · no real funds."):(es?"Ethereum Mainnet · 0,012 ETH de emisión + gas.":"Ethereum Mainnet · 0.012 ETH mint + gas.")}</p>
+                {!LOCAL_EVM_TEST&&hasProvider&&chainId!=="0x1"&&<button disabled={busy} onClick={handleUseMainnet}>{es?"Cambiar a Ethereum Mainnet":"Switch to Ethereum Mainnet"}</button>}
+                <button className="connect-button" onClick={handleConnect} disabled={busy||!hasProvider}>{tr.btnConnect}</button>
+                {!hasProvider&&<p className="warn">{es?"No se detecta una cartera Ethereum. Abre la web con una cartera compatible, como MetaMask, para consultar la red y participar.":"No Ethereum wallet detected. Open the site with a compatible wallet, such as MetaMask, to read the network and participate."}</p>}
+                {connectError&&<p className="warn" role="status">{connectError}</p>}
+                <details className="contract-details"><summary>{es?"Red y contrato":"Network & contract"}</summary><p className="addr">{activeContract|| (es?"Contrato no disponible.":"Contract unavailable.")}</p>{activeContract&&expectedNetwork&&<a href={(expectedNetwork==="sepolia"?"https://sepolia.etherscan.io/address/":"https://etherscan.io/address/")+activeContract} target="_blank" rel="noopener noreferrer">{es?"Consultar contrato en Etherscan":"View contract on Etherscan"}</a>}</details>
+                {loadingStats&&<p className="note">{tr.loadingStats}</p>}{statsError&&<p className="warn">{statsError}</p>}
+                {!currentStats&&<p className="warn" role="status">{es?"Datos financieros no verificados; operaciones deshabilitadas.":"Financial data not verified; operations disabled."}</p>}
+                {!mintMetadataReady&&<p className="warn" role="status">{es?"Emisión no habilitada: falta verificar la base de metadatos, la red o la finalidad. Tus NFT existentes y su redención no cambian.":"Mint unavailable: metadata base, network or finality verification is pending. Existing NFTs and redemption are unchanged."}</p>}
+                <button className="mint-button" onClick={handleMint} disabled={!ready||busy||!mintMetadataReady||currentStats.availableToMint<=0}>{minting?tr.minting:tr.mintAction(nextMintNumber)}</button>
+                <p className="note">{es?"Revisa el importe y la red en tu cartera antes de firmar. El identificador definitivo se obtiene del recibo de la transacción.":"Review the amount and network in your wallet before signing. The final identifier comes from the transaction receipt."}</p>
               </div>
-            </div>
-          )}
-        </section>
+            </section>
+            <section className="holdings-panel">
+              <h2>{es?"Tus fragmentos y redención":"Your fragments & redemption"}</h2>
+              <div className="owned"><b>{verifiedHoldings?tr.yourFrags(owned.length):(es?"Fragmentos de tu cartera: —":"Your wallet's fragments: —")}</b>
+                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id}><b>#{id}</b><div className="row"><button className="ghost" disabled={!ready||busy} onClick={()=>handleInspectNFT(id)}>{es?"Ver mi NFT":"View my NFT"}</button><button className="ghost" disabled={!ready||busy} onClick={()=>handleAddToMM(id)}>{tr.addMM}</button><button className="ghost" disabled={!ready||busy} onClick={()=>setBurnId(id)}>{es?"Seleccionar para quema":"Select for burn"}</button></div></li>)}</ul>}
+                {ownedError&&<div className="warn">{ownedError}</div>}
+              </div>
+              <div className="burn-panel"><h3>{es?"Quemar un fragmento":"Burn a fragment"}</h3><p>{es?"Destruye de forma definitiva un NFT que te pertenece y, si la operación se completa, recibe el ETH definido por el contrato.":"Permanently destroy an NFT you own and, if successful, receive the ETH defined by the contract."}</p>
+                <div className="row"><label htmlFor="burn-id">{es?"Identificador del NFT":"NFT identifier"}</label><input id="burn-id" inputMode="numeric" placeholder={tr.burnInputPH} value={burnId} onChange={e=>setBurnId(e.target.value)}/><button className="burn-button" onClick={handleBurn} disabled={!ready||busy}>{burning?tr.burning:tr.burnBtn}</button></div>
+                <p className="note">{es?"No se reutiliza el identificador. Confirma solo si deseas destruir el NFT.":"The identifier is never reused. Confirm only if you want to destroy the NFT."}</p>
+              </div>
+            </section>
+            {isOwner&&<section className="owner"><div className="owner-title">{tr.ownerPanel}</div><p className="muted">{es?"Solo excedente, no reserva de los NFT vivos.":"Surplus only, not the live NFT reserve."}</p><p>{tr.ownerExcess}: {currentStats.withdrawableEth} ETH</p><div className="row"><button onClick={handleWithdrawAll} disabled={!ready||busy||!isOwner}>{tr.withdrawAll}</button><input aria-label={tr.withdrawPartialPH} placeholder={tr.withdrawPartialPH} value={withdrawPartialAmt} onChange={e=>setWithdrawPartialAmt(e.target.value)}/><button onClick={handleWithdrawPartial} disabled={!ready||busy||!isOwner}>{tr.withdrawPartialBtn}</button></div></section>}
+            <nav className="related-nav" aria-label="TEN.IO documentation"><a className="umbral-link" href={docHome}>{es?"CONOCE TEN.IO":"ABOUT TEN.IO"} →</a><a className="umbral-link" href={doc+"security.html"}>{es?"Seguridad y preguntas frecuentes":"Security & FAQ"} →</a><a className="umbral-link" href={doc+"ashes.html"}>{es?"Archivo de las Cenizas":"Archive of Ashes"} →</a><a className="umbral-link" href={doc+"catalog.html"}>{es?"Catálogo audiovisual":"Audiovisual catalog"} →</a></nav>
+          </section>
+        </div>
+        <footer className="app-footer">TEN.IO · {es?"Arte, música e investigación. No es una promesa de rentabilidad.":"Art, music and research. Not a promise of returns."}</footer>
       </main>
     </div>
   );

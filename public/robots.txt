@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ten-io-fragments.vercel.app/sitemap.xml

@@ -1,0 +1,17 @@
+{
+  "name": "Episodio 0: EL UMBRAL",
+  "description": "TEN.IO — Capítulo 00. Pieza audiovisual de UMBRAL. Colección de hasta 1.000 NFT en Ethereum. Precio de emisión: 0.012 ETH; redención mediante quema exitosa: 0.01 ETH, antes de gas. The network never forgets.",
+  "image": "ipfs://bafybeig4e4w6zujs7p3oy76r2lkebmkdau3brj25slsurbrlhas4fugqsu/umbral.png",
+  "animation_url": "ipfs://bafybeig4e4w6zujs7p3oy76r2lkebmkdau3brj25slsurbrlhas4fugqsu/umbral.mp4",
+  "external_url": "https://tenio.eth.limo/",
+  "attributes": [
+    {
+      "trait_type": "Fragment",
+      "value": "El Umbral"
+    },
+    {
+      "trait_type": "Supply",
+      "value": "1000"
+    }
+  ]
+}

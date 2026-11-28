@@ -1,0 +1,52 @@
+name: Unpublished release artifact
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [discovery/public-knowledge-v1]
+permissions:
+  contents: read
+jobs:
+  release-artifact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node scripts/check-release-artifact.mjs
+        env:
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Generate offline IPFS CAR and verify round trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kubo"
+          curl -fsSL --retry 2 https://github.com/ipfs/kubo/releases/download/v0.43.2/kubo_v0.43.2_linux-amd64.tar.gz -o "$RUNNER_TEMP/kubo.tar.gz"
+          echo "94b3199660350530438be8bebf51e1e995d0bfae57184294c2f35b9a128378ca  $RUNNER_TEMP/kubo.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/kubo.tar.gz" -C "$RUNNER_TEMP/kubo" --strip-components=1 kubo/ipfs
+          export PATH="$RUNNER_TEMP/kubo:$PATH"
+          export IPFS_PATH="$RUNNER_TEMP/ipfs-build"
+          ipfs version
+          ipfs init --profile=server >/dev/null
+          cid="$(ipfs --offline add -Qr --cid-version=1 --raw-leaves=true --hash=sha2-256 --chunker=size-262144 --pin=false dist)"
+          [[ "$cid" =~ ^bafy[a-z2-7]{30,}$ ]]
+          ipfs --offline dag export "$cid" > release-evidence/site.car
+          export IPFS_PATH="$RUNNER_TEMP/ipfs-verify"
+          ipfs init --profile=server >/dev/null
+          ipfs --offline dag import --pin-roots=false release-evidence/site.car
+          ipfs --offline get --output "$RUNNER_TEMP/ipfs-restored" "$cid"
+          node scripts/verify-ipfs-release.mjs "$cid" "$RUNNER_TEMP/ipfs-restored"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tenio-unpublished-release-candidate
+          path: |
+            dist/
+            release-evidence/manifest.json
+            release-evidence/site.car
+            release-evidence/ipfs.json
+          if-no-files-found: error
+          retention-days: 7
