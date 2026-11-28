@@ -27,6 +27,8 @@ const js=rootHtml.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];assert(js,'missing e
 const bundle=(await readFile(join(root,js),'utf8')).toLowerCase();
 for(const addr of addresses)assert(bundle.includes(addr),'missing expected production address');
 assert(!bundle.includes('127.0.0.1:8545'),'local RPC in release bundle');
+assert(bundle.includes('ipfs://bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/umbral.png'),'expected public NFT image missing');
+assert(!bundle.includes('bafybeigdqexample'),'placeholder image in release bundle');
 const sitemap=await readFile(join(root,'sitemap.xml'),'utf8');
 assert.equal([...sitemap.matchAll(/<loc>/g)].length,49);
 for(const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)){assert(m[1].startsWith(origin+'/'));const p=m[1].slice(origin.length+1)||'index.html';assert(entries.some(e=>e.path===p),'sitemap missing build file '+p);}
