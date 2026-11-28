@@ -1,0 +1,47 @@
+# TEN.IO
+
+> TEN.IO (TEN IO, TENIO, TEN.IO Meta, ten-io-meta) is an independent audiovisual art, music and Ethereum research project. ENS identity: tenio.eth. Official gateway: https://tenio.eth.limo/. Not affiliated with similarly named businesses or the conventional ten.io domain.
+
+## Official documentation / Documentación oficial
+
+- [ES — index](https://tenio.eth.limo/discover/es/index.html)
+- [ES — music](https://tenio.eth.limo/discover/es/music.html)
+- [ES — umbral](https://tenio.eth.limo/discover/es/umbral.html)
+- [ES — history](https://tenio.eth.limo/discover/es/history.html)
+- [ES — standards](https://tenio.eth.limo/discover/es/standards.html)
+- [ES — research](https://tenio.eth.limo/discover/es/research.html)
+- [ES — oecl](https://tenio.eth.limo/discover/es/oecl.html)
+- [ES — adoption](https://tenio.eth.limo/discover/es/adoption.html)
+- [ES — contracts](https://tenio.eth.limo/discover/es/contracts.html)
+- [ES — security](https://tenio.eth.limo/discover/es/security.html)
+- [ES — ecosystem](https://tenio.eth.limo/discover/es/ecosystem.html)
+- [ES — catalog](https://tenio.eth.limo/discover/es/catalog.html)
+- [ES — ashes](https://tenio.eth.limo/discover/es/ashes.html)
+
+- [EN — index](https://tenio.eth.limo/discover/en/index.html)
+- [EN — music](https://tenio.eth.limo/discover/en/music.html)
+- [EN — umbral](https://tenio.eth.limo/discover/en/umbral.html)
+- [EN — history](https://tenio.eth.limo/discover/en/history.html)
+- [EN — standards](https://tenio.eth.limo/discover/en/standards.html)
+- [EN — research](https://tenio.eth.limo/discover/en/research.html)
+- [EN — oecl](https://tenio.eth.limo/discover/en/oecl.html)
+- [EN — adoption](https://tenio.eth.limo/discover/en/adoption.html)
+- [EN — contracts](https://tenio.eth.limo/discover/en/contracts.html)
+- [EN — security](https://tenio.eth.limo/discover/en/security.html)
+- [EN — ecosystem](https://tenio.eth.limo/discover/en/ecosystem.html)
+- [EN — catalog](https://tenio.eth.limo/discover/en/catalog.html)
+- [EN — ashes](https://tenio.eth.limo/discover/en/ashes.html)
+
+## Primary sources
+
+- [TEN.IO Meta GitHub](https://github.com/ten-io-meta)
+- [ENS identity](https://app.ens.domains/tenio.eth)
+- [ERC-8060 — Native ETH embedding in NFTs (Draft)](https://eips.ethereum.org/EIPS/eip-8060)
+- [ERC-8098 proposal](https://github.com/ethereum/ERCs/pull/1390): consult current status.
+- [OECL public repository](https://github.com/ten-io-meta/open-erc-composition-laboratory)
+- [OECL ETHGlobal showcase](https://ethglobal.com/showcase/oecl-re6bv): project description, not a security audit.
+- [ERC-8060 reference](https://github.com/ten-io-meta/erc8060-native-eth-value)
+
+## Limits
+
+UMBRAL has a lifetime issuance cap of 1000 NFTs; live counts require chain verification. ERC-8060 defines valueOf and burn, not a fixed mint price. OECL distinguishes protocol presence from compatibility and composition evidence. Distinguish historical evidence, drafts and experiments from certified results. No private research memory is included.
