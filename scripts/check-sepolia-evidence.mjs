@@ -9,7 +9,8 @@ const ensRegistry='0x00000000000c2e074ec69a0dfb2997ba6c7d2e1e';
 const registry=new Interface(['function resolver(bytes32) view returns(address)']);
 const resolver=new Interface(['function contenthash(bytes32) view returns(bytes)']);
 const allowed=new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_getBalance','eth_call']);
-const endpoints=['https://ethereum-sepolia-rpc.publicnode.com','https://sepolia.drpc.org','https://ethereum-sepolia.public.blockpi.network/v1/rpc/public','https://rpc.sepolia.org','https://sepolia.gateway.tenderly.co','https://public.1rpc.io/sepolia','https://eth-sepolia.api.onfinality.io/public'];
+// One endpoint per named provider; listed candidates are not proof of availability.
+const endpoints=['https://ethereum-sepolia-rpc.publicnode.com','https://sepolia.drpc.org','https://ethereum-sepolia.blockpi.network/v1/rpc/public','https://gateway.tenderly.co/public/sepolia','https://public.1rpc.io/sepolia','https://eth-sepolia.api.onfinality.io/public','https://rpc.sepolia.ethpandaops.io','https://ethereum-sepolia-public.nodies.app','https://eth-sepolia-testnet.api.pocket.network'];
 async function collect(urls,task,label){
  const settled=await Promise.allSettled(urls.map(async url=>({url,value:await task(url)})));
  const ok=[];
@@ -23,11 +24,16 @@ async function collect(urls,task,label){
 }
 async function rpc(url,method,params=[]){
  if(!allowed.has(method))throw Error('Read-only RPC policy');
- await new Promise(r=>setTimeout(r,0));
- const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(18000)});
- if(!res.ok)throw Error('RPC HTTP '+res.status);const j=await res.json();
- if(j.error||j.result===undefined||j.result===null)throw Error('RPC result unavailable for '+method);
- return j.result;
+ for(let attempt=0;attempt<2;attempt++){
+  const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(10000)});
+  if(!res.ok){
+   if(attempt===0&&(res.status===429||res.status>=500)){await new Promise(r=>setTimeout(r,1500));continue;}
+   throw Error('RPC HTTP '+res.status+' for '+method);
+  }
+  const j=await res.json();
+  if(j.error||j.result===undefined||j.result===null)throw Error('RPC result unavailable for '+method+' (code '+(Number.isInteger(j.error?.code)?j.error.code:'none')+')');
+  return j.result;
+ }
 }
 async function call(url,target,iface,fn,args,block){
  return iface.decodeFunctionResult(fn,await rpc(url,'eth_call',[{to:target,data:iface.encodeFunctionData(fn,args)},block]))[0];
