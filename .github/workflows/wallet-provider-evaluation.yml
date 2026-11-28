@@ -19,6 +19,8 @@ jobs:
             package: '@getpara/web-sdk'
           - candidate: para-react
             package: '@getpara/react-sdk'
+          - candidate: para-react-lite
+            package: '@getpara/react-sdk-lite'
           - candidate: metamask-embedded
             package: '@web3auth/modal'
           - candidate: privy-core
