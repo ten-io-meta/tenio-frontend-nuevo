@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Interface,keccak256,namehash,formatEther,getAddress} from 'ethers';
+import {Interface,keccak256,namehash,formatEther,getAddress,toBeHex,toUtf8String} from 'ethers';
 import {readFileSync} from 'node:fs';
 import {validateReserveSnapshot} from '../src/web3/financial-safety.mjs';
 const addresses=Object.fromEntries(readFileSync('.env','utf8').split(/\r?\n/).filter(l=>/^VITE_CONTRACT_(MAINNET|SEPOLIA)=/.test(l)).map(l=>l.split('=').map(x=>x.trim())));
@@ -8,7 +8,7 @@ const abi=new Interface(JSON.parse(readFileSync('src/web3/UmbralFragment.json','
 const ensRegistry='0x00000000000c2e074ec69a0dfb2997ba6c7d2e1e';
 const registry=new Interface(['function resolver(bytes32) view returns(address)']);
 const resolver=new Interface(['function contenthash(bytes32) view returns(bytes)']);
-const allowed=new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_getBalance','eth_call']);
+const allowed=new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_getBalance','eth_call','eth_getTransactionByHash','eth_getTransactionReceipt','eth_getStorageAt']);
 const endpoints=['https://ethereum-rpc.publicnode.com','https://eth.llamarpc.com','https://eth.drpc.org','https://ethereum.public.blockpi.network/v1/rpc/public','https://rpc.flashbots.net'];
 async function collect(urls,task,label){
  const settled=await Promise.allSettled(urls.map(async url=>({url,value:await task(url)})));
@@ -98,3 +98,50 @@ if(readable.length>=2&&readable.every(x=>JSON.stringify(x)===JSON.stringify(read
   }catch(e){console.log('TENIO_TOKEN_MEDIA_EVIDENCE '+JSON.stringify({uri,status:'INCONCLUSIVE',reason:e.message}));}
  }
 }else console.log('TENIO_TOKEN_URI_EVIDENCE '+JSON.stringify({status:'INCONCLUSIVE',providers:readable.length}));
+
+/* Verify the author's exact Mainnet update, with no signer or writes. */
+const updateHash='0x34e4111aec764e110a5eab80ba4edc8720bd96ab3c093a4017732b4b20214fff';
+const updateBlock=26515095n;
+const newBase='ipfs://bafybeicxoc6wxedafqgnxf4usunyc4rypye5jjqd4rmlmrvelgxfsnrjou/';
+const expectedOwner='0x75DA787FDA32092079dbe113c5c9DBC22CBBC455';
+const setter=new Interface(['function setBaseURI(string)']);
+const blockAfter=toBeHex(updateBlock), blockBefore=toBeHex(updateBlock-1n);
+// Source layout: ERC721 slots 0..5, ERC721Enumerable 6..9, Ownable 10,
+// ReentrancyGuard 11, baseURI 12. Confirm against the pinned compiler in local CI.
+async function storedBase(url,tag){
+ const slot=12n;
+ const word=BigInt(await rpc(url,'eth_getStorageAt',[addr,toBeHex(slot),tag]));
+ assert.equal(word&1n,1n,'expected long Solidity string');
+ const length=(word-1n)/2n;assert(length>31n&&length<=256n,'invalid base string length');
+ const start=BigInt(keccak256(toBeHex(slot,32)));
+ const words=[];
+ for(let i=0n;i<(length+31n)/32n;i++)words.push((await rpc(url,'eth_getStorageAt',[addr,toBeHex(start+i,32),tag])).slice(2));
+ return toUtf8String('0x'+words.join('').slice(0,Number(length)*2));
+}
+async function updateEvidence(url){
+ assert.equal(await rpc(url,'eth_chainId'),'0x1');
+ const [tx,receipt,header]=await Promise.all([rpc(url,'eth_getTransactionByHash',[updateHash]),rpc(url,'eth_getTransactionReceipt',[updateHash]),rpc(url,'eth_getBlockByNumber',[blockAfter,false])]);
+ assert.equal(tx.hash.toLowerCase(),updateHash);assert.equal(receipt.transactionHash.toLowerCase(),updateHash);
+ assert.equal(receipt.status,'0x1');assert.equal(BigInt(receipt.blockNumber),updateBlock);
+ assert.equal(receipt.blockHash,header.hash);assert.equal(tx.blockHash,header.hash);
+ assert.equal(tx.from.toLowerCase(),expectedOwner.toLowerCase());assert.equal(tx.to.toLowerCase(),addr.toLowerCase());assert.equal(BigInt(tx.value),0n);
+ assert.equal(tx.input.toLowerCase(),setter.encodeFunctionData('setBaseURI',[newBase]).toLowerCase());
+ const [oldBase,actualBase]=await Promise.all([storedBase(url,blockBefore),storedBase(url,blockAfter)]);
+ assert.equal(actualBase,newBase);
+ const state=async tag=>{
+  const [live,minted,reserve,balance,owner,code]=await Promise.all([
+   ...['totalSupply','mintedEver','requiredReserve'].map(fn=>call(url,addr,abi,fn,[],tag)),
+   rpc(url,'eth_getBalance',[addr,tag]).then(BigInt),call(url,addr,abi,'owner',[],tag),rpc(url,'eth_getCode',[addr,tag])]);
+  return {live:String(live),minted:String(minted),reserve:String(reserve),balance:String(balance),owner,runtimeHash:keccak256(code)};
+ };
+ const before=await state(blockBefore),after=await state(blockAfter);
+ assert.deepEqual(after,before,'financial/ownership state differs across update block');
+ assert.equal(after.owner.toLowerCase(),expectedOwner.toLowerCase());
+ assert.equal(after.runtimeHash,'0x4ea55e352e81d0a52669ec97cc6d7ab871315cf54c0060ba615b30e932d0f74f');
+ const finalized=await rpc(url,'eth_getBlockByNumber',['finalized',false]);
+ return {hash:updateHash,block:String(updateBlock),blockHash:header.hash,oldBase,actualBase,before,after,finalizedAtOrBeyond:BigInt(finalized.number)>=updateBlock};
+}
+const updates=await collect(endpoints,updateEvidence,'base URI update receipt and storage');
+const {finalizedAtOrBeyond,...updateCore}=updates[0].value;
+for(const x of updates){const {finalizedAtOrBeyond:ignored,...other}=x.value;assert.deepEqual(other,updateCore,'base URI evidence disagreement');}
+console.log('TENIO_BASE_URI_UPDATE '+JSON.stringify({...updateCore,finalizedProviders:updates.filter(x=>x.value.finalizedAtOrBeyond).length,rpcHosts:updates.map(x=>new URL(x.url).hostname)}));
