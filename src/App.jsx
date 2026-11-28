@@ -18,6 +18,7 @@ import {
   withdrawSurplus,
 } from "./web3/TENIOFragmentConnection";
 import "./App.css";
+import MobileWalletHelp from "./MobileWalletHelp.jsx";
 import {readNftMetadata,recoverLegacyUmbralMedia} from "./web3/nft-media.mjs";
 
 /* ---------- i18n ---------- */
@@ -463,7 +464,7 @@ export default function App() {
                   {preferredWallets.length>0&&otherWallets.length>0&&<details className="other-wallets"><summary>{es?"Otras carteras compatibles":"Other compatible wallets"}</summary><div className="wallet-choices">{otherWallets.map(w=><button key={w.id} type="button" disabled={connecting||busy} onClick={()=>connectChoice(w)}>{w.name}</button>)}</div></details>}
                 </div>}
                 {connected&&<p className="note">{es?"Para cambiar de cartera, desconecta y elige otra. Puedes revocar el permiso del sitio desde tu extensión.":"To change wallets, disconnect and choose another. You can revoke site permission in your extension."}</p>}
-                {!hasProvider&&<p className="warn">{es?"No se detecta una cartera Ethereum. Abre la web con una cartera compatible, como MetaMask, para consultar la red y participar.":"No Ethereum wallet detected. Open the site with a compatible wallet, such as MetaMask, to read the network and participate."}</p>}
+                {!hasProvider&&<><p className="warn">{es?"No se detecta una cartera Ethereum en este navegador.":"No Ethereum wallet detected in this browser."}</p>{!LOCAL_EVM_TEST&&<MobileWalletHelp es={es}/>}</>}
                 {connectError&&<p className="warn" role="status">{connectError}</p>}
                 <details className="contract-details"><summary>{es?"Red y contrato":"Network & contract"}</summary><p className="addr">{activeContract|| (es?"Contrato no disponible.":"Contract unavailable.")}</p>{activeContract&&expectedNetwork&&<a href={(expectedNetwork==="sepolia"?"https://sepolia.etherscan.io/address/":"https://etherscan.io/address/")+activeContract} target="_blank" rel="noopener noreferrer">{es?"Consultar contrato en Etherscan":"View contract on Etherscan"}</a>}</details>
                 {loadingStats&&<p className="note">{tr.loadingStats}</p>}{statsError&&<p className="warn">{statsError}</p>}

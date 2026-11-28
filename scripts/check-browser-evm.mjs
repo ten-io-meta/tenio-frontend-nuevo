@@ -5,6 +5,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { JsonRpcProvider, ContractFactory, parseEther, Interface, keccak256 } from 'ethers';
+import {mobileWalletLinks} from '../src/web3/mobile-wallet-links.mjs';
+const validSites=['https://tenio.eth.limo','https://ten-io-fragments.vercel.app','https://tenio-frontend-nuevo-2zge3pzik-tenios-projects.vercel.app'];
+for(const origin of validSites){
+ const links=mobileWalletLinks(origin);
+ assert.equal(links.site,origin+'/');
+ assert.equal(links.metamask,'https://link.metamask.io/dapp/'+new URL(origin).hostname);
+}
+for(const bad of ['http://tenio.eth.limo','https://tenio.eth.limo.evil.com','https://tenio.eth.limo@evil.com','https://x:secret@tenio.eth.limo','https://tenio.eth.limo/?token=secret','https://tenio.eth.limo/#mint','https://tenio.eth.limo:8443','https://tenio-frontend-nuevo-evil.vercel.app','javascript:alert(1)','http://localhost:4173'])assert.equal(mobileWalletLinks(bad),null,bad);
+console.log('TENIO_MOBILE_WALLET_LINKS '+JSON.stringify({valid:validSites.length,rejected:10,navigationOnly:true}));
 const rpc='http://127.0.0.1:8545';
 const provider=new JsonRpcProvider(rpc,11155111,{staticNetwork:true,cacheTimeout:-1});
 const anvil=spawn(process.env.ANVIL_BIN||'anvil',['--host','127.0.0.1','--port','8545','--chain-id','11155111','--hardfork','prague','--silent'],{stdio:'ignore'});
