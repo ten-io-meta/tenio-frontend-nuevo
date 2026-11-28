@@ -15,6 +15,7 @@ export function checkStaticDocument(html, label = 'document') {
   for (const m of attrs) {
     const v = m[1] ?? m[2] ?? m[3];
     assert(!/[\u0000-\u0020\\]/.test(v) && !v.includes('&'), label+' ambiguous URL');
+    if (/^#(?:content|section-[1-9][0-9]*)$/.test(v)) continue;
     if (v.startsWith('/') && !v.startsWith('//')) continue;
     const parsed = new URL(v);
     assert(parsed.protocol === 'https:' && !parsed.username && !parsed.password && allowedHosts.has(parsed.hostname) && !parsed.port, label+' unapproved URL');

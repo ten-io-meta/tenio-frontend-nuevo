@@ -32,6 +32,23 @@ try{
   await evaluate('document.querySelector(".app .right nav a").click()');
   await wait('location.pathname.startsWith("/discover/") && !!document.querySelector("main h1")','documentation opens');
   assert.equal(await evaluate('typeof window.ethereum'), 'undefined');
+  assert.equal(await evaluate('document.querySelectorAll(".explore-card").length'),6);
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,'horizontal overflow homepage '+width);
+  if(width<500){
+    await evaluate('document.querySelector(".mobile-nav summary").click()');
+    assert.equal(await evaluate('document.querySelector(".mobile-nav").open'),true);
+  }
+  await go('/discover/es/umbral.html');
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,'horizontal overflow article '+width);
+  assert.equal(await evaluate('document.querySelectorAll(".page-index a").length >= 4'),true);
+  await evaluate('document.querySelector(".page-index a").click()');
+  await wait('location.hash.startsWith("#section-")','section navigation');
+  assert.equal(await evaluate('(()=>{const s=document.querySelector(location.hash);return s.getBoundingClientRect().top>=document.querySelector(".site-header").getBoundingClientRect().bottom-1})()'),true,'sticky header obscures section');
+  await evaluate('document.querySelector(".language").click()');
+  await wait('location.pathname==="/discover/en/umbral.html"','same-page language switch');
+  await evaluate('document.querySelector(".app-link").click()');
+  await wait('location.pathname==="/" && !!document.querySelector(".app")','application return');
+
   await go('/#/vault');await wait('!!document.querySelector(".vault-card")','vault renders');
   await go('/#/music');await wait('!!document.querySelector("iframe") && document.body.innerText.includes("MUSIC ARCHIVE")','music renders');
   await go('/#/fragment/5-crack-in-the-silence-01');await wait('document.body.innerText.includes("Crack in the Silence")','fragment renders');
