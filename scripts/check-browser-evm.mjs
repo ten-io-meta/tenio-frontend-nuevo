@@ -41,10 +41,12 @@ try{
 
  await call('Page.addScriptToEvaluateOnNewDocument',{source:'('+function(cfg){
   let connected=false,selected=cfg.account,id=0,rejectNext=false;const listeners={},sends=[];
-  window.__localWallet={sends,select(a){selected=a;for(const f of listeners.accountsChanged||[])f([a]);},rejectNext(){rejectNext=true;}};
+  const watches=[];
+  window.__localWallet={sends,watches,select(a){selected=a;for(const f of listeners.accountsChanged||[])f([a]);},rejectNext(){rejectNext=true;}};
   window.ethereum={on(n,f){(listeners[n]??=[]).push(f);},removeListener(n,f){listeners[n]=(listeners[n]||[]).filter(x=>x!==f);},async request({method,params=[]}){
    if(method==='eth_accounts')return connected?[selected]:[];
    if(method==='eth_requestAccounts'){connected=true;return [selected];}
+   if(method==='wallet_watchAsset'){watches.push(params);return true;}
    if(method==='eth_sendTransaction'){
     const tx=params[0];if(rejectNext){rejectNext=false;throw Object.assign(Error('local wallet rejected'),{code:4001});}
     if(tx.to?.toLowerCase()!==cfg.address.toLowerCase()||tx.from?.toLowerCase()!==selected.toLowerCase())throw Error('local target/account guard');
@@ -63,9 +65,16 @@ try{
  await click('/Conectar wallet|Connect wallet/');await wait(bodyHas(account),'connected account');
  await click('/Mintear fragmento|Mint fragment/');
  await wait(bodyHas('Simulación completada.'),'mint modal');
+ await wait('!!document.querySelector("dialog[open] .receipt-number") && document.querySelector(".receipt-number").textContent==="#0001"','exact receipt token');
+ await wait(bodyHas('Propiedad comprobada · metadata no disponible'),'unsupported metadata fail closed');
+ await click('/Añadir a mi cartera/');
+ await wait('window.__localWallet.watches.length===1','explicit wallet import');
+ assert.equal(await evaluate('window.__localWallet.watches[0].options.tokenId'),"1");
+ assert.equal(await evaluate('window.__localWallet.sends.length'),1,'import is not an on-chain transaction');
  assert.equal(await c.mintedEver(),1n);assert.equal(await c.ownerOf(1),account);assert.equal(await c.requiredReserve(),parseEther('0.01'));
  await click('/^Cerrar$|^Close$/');
  await wait(bodyHas('Mintear fragmento #2'),'refreshed mint counter');
+ await click('/Ver mi NFT/');await wait('!!document.querySelector("dialog[open] .receipt-number")','owned NFT inspection');await click('/^Cerrar$|^Close$/');
  await wait('document.querySelector(".metric.live strong").textContent==="1" && document.querySelector(".metric.burned strong").textContent==="0" && document.querySelector(".snapshot-tag").innerText==="Sepolia"','verified live supply display');
 
  await input('input[placeholder="ID a quemar / ver"]','1');await click('/^Quemar$|^Burn$/');

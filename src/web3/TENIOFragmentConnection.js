@@ -299,29 +299,20 @@ export async function withdrawAllSurplus(activeAddr,expectedAccount) {return che
 export async function withdrawSurplus(activeAddr,amountEth,expectedAccount) {return checkedWithdrawal(activeAddr,expectedAccount,amountEth);}
 
 // ---------- MetaMask: watch asset ----------
-export async function addToMetamask(activeAddr, tokenId, tokenUri) {
-  if (!hasWindowEthereum()) throw new Error("No provider");
-  await assertNetwork(inferExpectedNetworkFromAddress(activeAddr));
-  normalizeTokenId(tokenId);
-  const imgPath = ipfsPath(DEFAULT_IMAGE_IPFS);
-  const image   = imgPath
-    ? `https://ipfs.io/ipfs/${imgPath}`
-    : undefined;
-  try {
-    await window.ethereum.request({
-      method: "wallet_watchAsset",
-      params: {
-        type: "ERC721",
-        options: {
-          address: activeAddr,
-          tokenId: String(tokenId),
-          image,
-        },
-      },
-    });
-  } catch (e) {
-    console.warn("watchAsset error", e);
-  }
+export async function inspectOwnedNFT(activeAddr,tokenId,expectedAccount){
+ const id=normalizeTokenId(tokenId),c=await getReadContract(activeAddr);
+ await assertWriteContext(activeAddr,expectedAccount);
+ const blockTag=await c.runner.getBlockNumber();
+ const [owner,uri]=await Promise.all([c.ownerOf(id,{blockTag}),c.tokenURI(id,{blockTag})]);
+ if(owner.toLowerCase()!==expectedAccount.toLowerCase())throw Error("NFT not owned by selected wallet");
+ await assertWriteContext(activeAddr,expectedAccount);
+ return {uri,owner,blockTag};
+}
+export async function addToMetamask(activeAddr,tokenId,expectedAccount) {
+ await inspectOwnedNFT(activeAddr,tokenId,expectedAccount);
+ const id=normalizeTokenId(tokenId);
+ await assertWriteContext(activeAddr,expectedAccount);
+ return await window.ethereum.request({method:"wallet_watchAsset",params:{type:"ERC721",options:{address:activeAddr,tokenId:id.toString()}}});
 }
 
 // ---------- Export env visible ----------

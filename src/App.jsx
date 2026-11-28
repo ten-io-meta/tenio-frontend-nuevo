@@ -9,7 +9,7 @@ import {
   getActiveAddressFromChain,
   getStats,
   getOwnedFragments,
-  getTokenURI,
+  inspectOwnedNFT,
   mintNext,
   burn as burnTx,
   addToMetamask,
@@ -18,6 +18,7 @@ import {
   hasWindowEthereum,
 } from "./web3/TENIOFragmentConnection";
 import "./App.css";
+import {readNftMetadata} from "./web3/nft-media.mjs";
 
 /* ---------- i18n ---------- */
 const T = {
@@ -299,7 +300,7 @@ export default function App() {
     setMinting(true);
     try{
       const {receipt,tokenId}=await mintNext(activeContract,"metadata.json",account);
-      if(await waitForModalsReady())window.showMintSuccessModal?.({tokenId:tokenId??"—",txHash:receipt.hash,networkName:currentNetworkName(),wallet:account,lang});
+      if(await waitForModalsReady())openNFTReceipt({tokenId,txHash:receipt.hash,contract:activeContract,wallet:account,networkName:currentNetworkName()});
       await refreshAfterTransaction();
     }catch(e){alert(e?.message||"Mint not confirmed");}
     finally{setMinting(false);}
@@ -322,13 +323,19 @@ export default function App() {
   };
 
   // ----- metamask add -----
+  function openNFTReceipt({tokenId,txHash=null,contract,wallet,networkName}){
+    window.showMintSuccessModal?.({tokenId,txHash,contract,wallet,networkName,lang,
+      inspect:tokenId?async()=>{const info=await inspectOwnedNFT(contract,tokenId,wallet);return {...info,media:await readNftMetadata(info.uri).catch(()=>null)};}:null,
+      watch:tokenId?()=>addToMetamask(contract,tokenId,wallet):null});
+  }
+  const handleInspectNFT=async id=>{
+    if(!ready||busy||!await waitForModalsReady())return;
+    openNFTReceipt({tokenId:id,contract:activeContract,wallet:account,networkName:currentNetworkName()});
+  };
   const handleAddToMM = async (id) => {
-    try {
-      const uri = await getTokenURI(activeContract, id);
-      await addToMetamask(activeContract, id, uri);
-    } catch (e) {
-      alert(`MetaMask error: ${e?.message || e}`);
-    }
+    if(!ready||busy)return;
+    try {const added=await addToMetamask(activeContract,id,account);alert(added===true?(es?"Solicitud aceptada por la cartera. Comprueba la pestaña NFT.":"Wallet accepted the request. Check the NFT tab."):(es?"No se confirmó la importación. Usa la dirección del contrato y el ID para importarlo manualmente.":"Import not confirmed. Use the contract address and ID to import manually."));}
+    catch(e){alert(es?"No se pudo importar automáticamente. Abre tu NFT para consultar contrato e ID.":"Automatic import unavailable. Open your NFT for contract and ID.");}
   };
 
   // OWNER withdrawals
@@ -429,7 +436,7 @@ export default function App() {
             <section className="holdings-panel">
               <h2>{es?"Tus fragmentos y redención":"Your fragments & redemption"}</h2>
               <div className="owned"><b>{verifiedHoldings?tr.yourFrags(owned.length):(es?"Fragmentos de tu cartera: —":"Your wallet's fragments: —")}</b>
-                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id}><b>#{id}</b><div className="row"><button className="ghost" disabled={!ready||busy} onClick={()=>handleAddToMM(id)}>{tr.addMM}</button><button className="ghost" disabled={!ready||busy} onClick={()=>setBurnId(id)}>{es?"Seleccionar para quema":"Select for burn"}</button></div></li>)}</ul>}
+                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id}><b>#{id}</b><div className="row"><button className="ghost" disabled={!ready||busy} onClick={()=>handleInspectNFT(id)}>{es?"Ver mi NFT":"View my NFT"}</button><button className="ghost" disabled={!ready||busy} onClick={()=>handleAddToMM(id)}>{tr.addMM}</button><button className="ghost" disabled={!ready||busy} onClick={()=>setBurnId(id)}>{es?"Seleccionar para quema":"Select for burn"}</button></div></li>)}</ul>}
                 {ownedError&&<div className="warn">{ownedError}</div>}
               </div>
               <div className="burn-panel"><h3>{es?"Quemar un fragmento":"Burn a fragment"}</h3><p>{es?"Destruye de forma definitiva un NFT que te pertenece y, si la operación se completa, recibe el ETH definido por el contrato.":"Permanently destroy an NFT you own and, if successful, receive the ETH defined by the contract."}</p>

@@ -51,44 +51,12 @@ function downloadTextFile(filename, text) {
 }
 
 // crea overlay + caja base estilada
-function createBaseModal() {
-  // overlay
-  const overlay = document.createElement("div");
-  overlay.style.position = "fixed";
-  overlay.style.left = 0;
-  overlay.style.top = 0;
-  overlay.style.right = 0;
-  overlay.style.bottom = 0;
-  overlay.style.background =
-    "radial-gradient(circle at 50% 50%, rgba(30,30,60,0.4) 0%, rgba(0,0,0,0.9) 70%)";
-  overlay.style.backdropFilter = "blur(4px)";
-  overlay.style.zIndex = 999999;
-  overlay.style.display = "flex";
-  overlay.style.alignItems = "center";
-  overlay.style.justifyContent = "center";
-  overlay.style.padding = "2rem";
-
-  // card
-  const card = document.createElement("div");
-  card.style.width = "100%";
-  card.style.maxWidth = "600px";
-  card.style.background =
-    "radial-gradient(circle at 20% 20%, rgba(30,30,60,0.3) 0%, rgba(10,10,20,0.95) 60%)";
-  card.style.border = "1px solid rgba(120,120,255,0.3)";
-  card.style.boxShadow =
-    "0 30px 120px rgba(120,80,255,0.6), 0 0 40px rgba(120,80,255,0.3) inset";
-  card.style.borderRadius = "12px";
-  card.style.padding = "24px 24px 16px";
-  card.style.fontFamily =
-    "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif";
-  card.style.color = "#fff";
-  card.style.maxHeight = "90vh";
-  card.style.overflowY = "auto";
-
-  overlay.appendChild(card);
-  document.body.appendChild(overlay);
-
-  return { overlay, card };
+function closeModal(dialog){if(dialog.open)dialog.close();dialog.remove();}
+function createBaseModal(kind="ritual",onCancel){
+ const overlay=document.createElement("dialog");overlay.className="tenio-dialog "+kind;overlay.setAttribute("aria-labelledby","tenio-dialog-title");
+ const card=document.createElement("div");card.className="tenio-dialog-card";overlay.appendChild(card);document.body.appendChild(overlay);
+ overlay.addEventListener("cancel",event=>{event.preventDefault();closeModal(overlay);onCancel?.();});
+ overlay.showModal();return {overlay,card};
 }
 
 // estilos pequeños reutilizables
@@ -245,11 +213,11 @@ function getStrings(lang) {
       burnConfirmActionFinalSepolia: "Simulación de quema",
 
       // épico mainnet
-      burnConfirmWarningMainnet1: "Esta acción es irreversible.",
+      burnConfirmWarningMainnet1: "Esta acción es irreversible. La obra artística permanece; se destruye únicamente este NFT.",
       burnConfirmWarningMainnet2:
         "El fragmento saldrá del suministro del Capítulo 0 para siempre.",
       burnConfirmWarningMainnet3:
-        "Recuperarás el colateral definido en el contrato directamente en tu wallet.",
+        "Si la operación se ejecuta correctamente, recibirás el ETH definido por el contrato. El gas se paga aparte.",
       burnConfirmWarningMainnet4:
         "Nadie podrá volver a mintear este fragmento.",
 
@@ -274,9 +242,9 @@ function getStrings(lang) {
         "Esta prueba muestra el proceso con ETH de prueba, no con ETH de Mainnet.",
       burnDoneTitleMainnet: "Quema confirmada",
       burnDoneIntroMainnet:
-        "Tu fragmento ha sido quemado y retirado del suministro.",
+        "Tu NFT ha sido quemado y retirado del suministro vivo. Su obra artística permanece.",
       burnDoneExplainMainnet:
-        "Has recuperado el colateral directamente en tu wallet.",
+        "La transacción se ha confirmado. Consulta el importe acreditado por el evento y el recibo.",
       burnBoxFrag: "Fragmento:",
       burnBoxNet: "Red:",
       burnBoxTx: "Tx:",
@@ -420,176 +388,50 @@ function getStrings(lang) {
 
 /* ---------- MINT SUCCESS MODAL ---------- */
 
-function showMintSuccessModal({ tokenId, txHash, networkName, wallet, lang }) {
-  const S = getStrings(lang);
-
-  const isSepolia =
-    /sepolia/i.test(networkName || "") ||
-    /testnet/i.test(networkName || "") ||
-    /sep/i.test(networkName || "");
-
-  const { overlay, card } = createBaseModal();
-
-  // Título
-  const h = document.createElement("h2");
-  h.textContent = isSepolia ? S.mintBodySepoliaHeader : S.mintTitle;
-  h.style.margin = "0 0 12px";
-  h.style.fontSize = "24px";
-  h.style.fontWeight = "700";
-  h.style.lineHeight = "1.3";
-  h.style.color = "rgb(180,160,255)";
-  h.style.textAlign = "center";
-  card.appendChild(h);
-
-  // Subtítulo
-  addP(card, S.mintSubtitle, {
-    margin: "0 0 16px",
-    fontSize: "15px",
-    color: "rgba(255,255,255,0.8)",
-  });
-
-  // Cajita datos (Fragment / Network / Tx / Wallet / Status)
-  const rows = [
-    { label: S.mintFrag,   valueText: `#${tokenId ?? "—"}` },
-    { label: S.mintNet,    valueText: networkName || "—" },
-    {
-      label: S.mintTx,
-      valueText: shorten(txHash || "", 10, 10),
-      valueLink: openEtherscanTx(txHash, networkName),
-    },
-    { label: S.mintWallet, valueText: shorten(wallet || "") },
-    { label: S.mintStatus, valueText: S.mintStatusOk },
-  ];
-  addSmallRowBox(card, rows);
-
-  // Bloque de texto según red
-  if (isSepolia) {
-    // Sepolia: texto de simulación
-    addP(card, S.mintBodySepolia1, {
-      fontSize: "15px",
-      lineHeight: "1.5",
-      margin: "0 0 12px",
-    });
-    addP(card, S.mintBodySepolia2, {
-      fontSize: "15px",
-      lineHeight: "1.5",
-      margin: "0 0 12px",
-    });
-    addP(card, S.mintBodySepolia3, {
-      fontSize: "15px",
-      lineHeight: "1.5",
-      margin: "0 0 16px",
-    });
-  } else {
-    // Mainnet: el texto solemne + número del fragmento /1000
-    addP(card, S.mintBody1, {
-      fontSize: "15px",
-      lineHeight: "1.5",
-      margin: "0 0 16px",
-    });
-
-    const fragNumLine =
-      `${S.mintBody2a}${String(tokenId || "—").padStart(4, "0")} ${S.mintBody2b}`;
-    addP(card, fragNumLine, {
-      fontSize: "15px",
-      lineHeight: "1.5",
-      margin: "0 0 8px",
-      textAlign: "center",
-    });
-
-    addP(card, S.mintBody3, {
-      fontSize: "15px",
-      lineHeight: "1.5",
-      margin: "0 0 16px",
-      textAlign: "center",
-    });
-  }
-
-  // tagline (igual en ambos casos)
-  const tag = document.createElement("div");
-  tag.textContent = S.tagline;
-  tag.style.fontStyle = "italic";
-  tag.style.textAlign = "center";
-  tag.style.fontSize = "14px";
-  tag.style.color = "#fff";
-  tag.style.marginBottom = "20px";
-  card.appendChild(tag);
-
-  // fila de botones
-  const rowBtns = document.createElement("div");
-  rowBtns.style.display = "flex";
-  rowBtns.style.flexWrap = "wrap";
-  rowBtns.style.gap = "10px";
-  rowBtns.style.justifyContent = "center";
-  rowBtns.style.marginBottom = "12px";
-  card.appendChild(rowBtns);
-
-  // Descargar certificado
-  const certBtn = pillBtn(S.btnDownloadCert, () => {
-    const lines = [];
-    if (isSepolia) {
-      // certificado versión testnet
-      lines.push(S.txtCertHeaderSepolia);
-      lines.push(`${S.mintFrag} #${String(tokenId || "—")}`);
-      lines.push(`Wallet: ${wallet || "—"}`);
-      lines.push(`Tx: ${txHash || "—"}`);
-      lines.push(`${S.networkPrefix} ${networkName || "—"}`);
-      lines.push(`Fecha: ${nowISO()}`);
-      lines.push("");
-      lines.push(S.mintBodySepolia1);
-      lines.push(S.mintBodySepolia2);
-      lines.push(S.mintBodySepolia3);
-      lines.push("");
-      lines.push(`“${S.tagline}”`);
-    } else {
-      // certificado versión mainnet
-      lines.push(S.txtCertHeaderMainnet);
-      lines.push(
-        `${S.mintFrag} #${String(tokenId || "—").padStart(4, "0")} / 1000`
-      );
-      lines.push(`Wallet: ${wallet || "—"}`);
-      lines.push(`Tx: ${txHash || "—"}`);
-      lines.push(`${S.networkPrefix} ${networkName || "—"}`);
-      lines.push(`Fecha: ${nowISO()}`);
-      lines.push("");
-      lines.push(S.mintBody1);
-      lines.push(S.mintBody3);
-      lines.push("");
-      lines.push(`“${S.tagline}”`);
-    }
-
-    downloadTextFile(
-      `TENIO-fragmento-${tokenId || "X"}.txt`,
-      lines.join("\n")
-    );
-  });
-  rowBtns.appendChild(certBtn);
-
-  // Ver on-chain
-  const onChainBtn = ghostBtn(S.btnSeeOnchain, () => {
-    const url = openEtherscanTx(txHash, networkName);
-    window.open(url, "_blank", "noopener,noreferrer");
-  });
-  rowBtns.appendChild(onChainBtn);
-
-  // Compartir en X
-  const shareBtn = ghostBtn(S.btnShareX, () => {
-    const url = openEtherscanTx(txHash, networkName);
-    const text =
-      `${S.mintTitle}\n${S.mintFrag} #${tokenId} · ` +
-      `${S.networkPrefix} ${networkName}\n${url}`;
-    const intent =
-      "https://twitter.com/intent/tweet?text=" +
-      encodeURIComponent(text);
-    window.open(intent, "_blank", "noopener,noreferrer");
-  });
-  rowBtns.appendChild(shareBtn);
-
-  // Cerrar
-  const closeBtn = ghostBtn(S.btnClose, () => {
-    overlay.remove();
-  });
-  rowBtns.appendChild(closeBtn);
+function showMintSuccessModal({tokenId,txHash,networkName,wallet,contract,lang,inspect,watch}) {
+ const es=lang!=="en",test=networkName==="Sepolia",mint=Boolean(txHash),valid=/^[1-9][0-9]*$/.test(String(tokenId)),S=getStrings(lang);
+ const {overlay,card}=createBaseModal("mint-receipt");
+ const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;return x;};
+ const top=el("div","receipt-top"),brand=el("span","receipt-brand","TEN.IO / 00"),close=el("button","receipt-close","×");
+ close.type="button";close.setAttribute("aria-label",S.btnClose);close.addEventListener("click",()=>closeModal(overlay));top.append(brand,close);card.append(top);
+ const label=el("p","receipt-kicker",test?(es?"SEPOLIA · RED DE PRUEBAS":"SEPOLIA · TEST NETWORK"):(es?"UMBRAL · ETHEREUM MAINNET":"UMBRAL · ETHEREUM MAINNET"));
+ const h=el("h2","receipt-title",mint?(test?(es?"Simulación completada.":"Simulation complete."):(valid?(es?"Has cruzado el Umbral.":"You have crossed the Threshold."):(es?"Transacción confirmada":"Transaction confirmed"))):(es?"Tu fragmento de UMBRAL":"Your UMBRAL fragment"));h.id="tenio-dialog-title";
+ card.append(label,h,el("p","receipt-intro",test?(es?"Esta pieza pertenece a la red de pruebas. No es un NFT de Mainnet.":"This piece belongs to the test network, not Mainnet."):(mint&&valid?(es?"Tu NFT ha sido emitido. Un nuevo vínculo con TEN.IO.":"Your NFT has been minted. A new connection to TEN.IO."):(es?"Consulta la identidad y el contenido de tu NFT.":"Explore your NFT identity and media."))));
+ const layout=el("div","receipt-layout"),media=el("div","receipt-media"),info=el("div","receipt-info");
+ const placeholder=el("div","receipt-placeholder","0 — 1");media.append(placeholder);
+ const duration=el("p","receipt-duration",es?"Entre el cero y el uno · Capítulo 00":"Between zero and one · Chapter 00");
+ const state=el("p","receipt-state",valid?(es?"Consultando propiedad y metadata…":"Reading ownership and metadata…"):(es?"Identificador no encontrado en el recibo; no se asigna un NFT por aproximación.":"Token ID not found in the receipt; no NFT is guessed."));state.setAttribute("role","status");
+ const number=el("div","receipt-number",valid?"#"+String(tokenId).padStart(4,"0"):"—");
+ info.append(el("p","receipt-kicker",es?"Identidad del NFT":"NFT identity"),number,el("p","receipt-network",networkName||"—"),duration,state);
+ const actions=el("div","receipt-actions");
+ const btn=(text,fn,primary=false)=>{const x=el("button",primary?"receipt-primary":"receipt-secondary",text);x.type="button";x.addEventListener("click",fn);return x;};
+ const a=(text,url)=>{const x=el("a","receipt-secondary",text+" ↗");x.href=url;x.target="_blank";x.rel="noopener noreferrer";return x;};
+ const walletStatus=el("p","receipt-wallet-status");walletStatus.setAttribute("role","status");
+ if(valid&&watch){const watchBtn=btn(es?"Añadir a mi cartera":"Add to my wallet",async()=>{watchBtn.disabled=true;try{const ok=await watch();walletStatus.textContent=ok===true?(es?"Solicitud aceptada. Comprueba la pestaña NFT de tu cartera.":"Request accepted. Check your wallet NFT tab."):(es?"Importación no confirmada. Puedes importar manualmente con contrato e ID.":"Import not confirmed. Import manually using contract and ID.");}catch{walletStatus.textContent=es?"Importación automática no disponible o rechazada. Usa contrato e ID para importarlo manualmente.":"Automatic import unavailable or rejected. Import manually using contract and ID.";}finally{watchBtn.disabled=false;}},true);actions.append(watchBtn);}
+ const explorer=test?"https://sepolia.etherscan.io":"https://etherscan.io";
+ if(valid&&/^0x[0-9a-fA-F]{40}$/.test(contract||""))actions.append(a(es?"Ver NFT en Ethereum":"View NFT on Ethereum",explorer+"/nft/"+contract+"/"+tokenId));
+ if(txHash&&/^0x[0-9a-fA-F]{64}$/.test(txHash))actions.append(a(es?"Ver transacción":"View transaction",explorer+"/tx/"+txHash));
+ info.append(actions,walletStatus);layout.append(media,info);card.append(layout);
+ const details=el("details","receipt-details"),summary=el("summary","",es?"Datos para verificar o importar":"Details for verification or import");details.append(summary);
+ const rows=[{label:es?"Contrato:":"Contract:",valueText:contract||"—"},{label:"Token ID:",valueText:valid?String(tokenId):"—"},{label:es?"Cartera:":"Wallet:",valueText:wallet||"—"},{label:es?"Red:":"Network:",valueText:networkName||"—"}];if(txHash)rows.push({label:"Tx:",valueText:txHash});
+ addSmallRowBox(details,rows);
+ const uriText=el("p","receipt-uri");details.append(uriText);card.append(details);
+ const foot=el("div","receipt-footer");
+ if(mint)foot.append(btn(es?"Guardar comprobante":"Save receipt",()=>downloadTextFile("TENIO-"+(test?"sepolia-":"mainnet-")+(valid?tokenId:"receipt")+".txt",["TEN.IO / UMBRAL",networkName,"Token ID: "+(valid?tokenId:"unresolved"),"Contract: "+contract,"Recipient: "+wallet,"Transaction: "+txHash].join("\n"))));
+ foot.append(btn(S.btnClose,()=>closeModal(overlay)));card.append(foot);
+ card.append(el("p","receipt-note",es?"La visualización y el tiempo de indexación dependen de la cartera. No todas reproducen vídeo. La propiedad se comprueba en Ethereum.":"Display and indexing time depend on the wallet. Not all wallets play video. Ownership is checked on Ethereum."));
+ if(inspect&&valid)Promise.resolve().then(inspect).then(result=>{
+  if(!overlay.isConnected)return;
+  uriText.textContent="tokenURI: "+result.uri;
+  state.textContent=result.media?(es?"Propiedad comprobada · metadata recuperada":"Ownership checked · metadata retrieved"):(es?"Propiedad comprobada · metadata no disponible":"Ownership checked · metadata unavailable");
+  const data=result.media;if(!data)return;
+  if(data.name)info.insertBefore(el("p","receipt-media-name",data.name),duration);
+  const host=data.sourceHost;
+  if(!["aquamarine-impossible-yak-800.mypinata.cloud","ipfs.io","gateway.pinata.cloud"].includes(host))return;
+  const url=path=>"https://"+host+"/ipfs/"+path;
+  if(data.videoPath){const v=el("video","receipt-video");v.controls=true;v.playsInline=true;v.preload="metadata";v.referrerPolicy="no-referrer";if(data.imagePath)v.poster=url(data.imagePath);v.src=url(data.videoPath);v.addEventListener("loadedmetadata",()=>{if(Number.isFinite(v.duration))duration.textContent=(es?"Duración del vídeo: ":"Video duration: ")+v.duration.toFixed(1)+" s";});v.addEventListener("error",()=>{state.textContent=es?"Metadata recuperada · vídeo no disponible en este gateway":"Metadata retrieved · video unavailable on this gateway";if(data.imagePath){const img=el("img","receipt-video");img.alt="UMBRAL";img.referrerPolicy="no-referrer";img.src=url(data.imagePath);media.replaceChildren(img);}else media.replaceChildren(placeholder);});media.replaceChildren(v);}
+  else if(data.imagePath){const img=el("img","receipt-video");img.alt="UMBRAL";img.referrerPolicy="no-referrer";img.src=url(data.imagePath);media.replaceChildren(img);state.textContent=es?"Metadata recuperada · sin vídeo compatible declarado":"Metadata retrieved · no supported video declared";}
+ }).catch(()=>{if(overlay.isConnected)state.textContent=es?"No se pudo verificar la propiedad o consultar el token en la red seleccionada.":"Ownership or token could not be verified on the selected network.";});
 }
 
 /* ---------- BURN CONFIRM MODAL ---------- */
@@ -602,9 +444,10 @@ function showBurnConfirmModal({ tokenId, networkName, lang, onConfirm, onCancel 
     /testnet/i.test(networkName || "") ||
     /sep/i.test(networkName || "");
 
-  const { overlay, card } = createBaseModal();
+  const { overlay, card } = createBaseModal("burn-ritual",onCancel);
 
   const h = document.createElement("h2");
+  h.id="tenio-dialog-title";
   h.textContent = isSepolia ? S.burnConfirmTitleSepolia : S.burnConfirmTitleMainnet;
   h.style.margin = "0 0 12px";
   h.style.fontSize = "24px";
@@ -672,7 +515,7 @@ function showBurnConfirmModal({ tokenId, networkName, lang, onConfirm, onCancel 
   card.appendChild(rowBtns);
 
   const yesBtn = pillBtn(S.burnConfirmYes, async () => {
-    overlay.remove();
+    closeModal(overlay);
     try {
       await onConfirm?.();
     } catch (err) {
@@ -682,7 +525,7 @@ function showBurnConfirmModal({ tokenId, networkName, lang, onConfirm, onCancel 
   rowBtns.appendChild(yesBtn);
 
   const cancelBtn = ghostBtn(S.burnConfirmCancel, () => {
-    overlay.remove();
+    closeModal(overlay);
     onCancel?.();
   });
   rowBtns.appendChild(cancelBtn);
@@ -707,6 +550,7 @@ function showBurnCompleteModal({
   const { overlay, card } = createBaseModal();
 
   const h = document.createElement("h2");
+  h.id="tenio-dialog-title";
   h.textContent = isSepolia ? S.burnDoneTitleSepolia : S.burnDoneTitleMainnet;
   h.style.margin = "0 0 12px";
   h.style.fontSize = "24px";
@@ -830,7 +674,7 @@ function showBurnCompleteModal({
   rowBtns.appendChild(shareBtn);
 
   const closeBtn = ghostBtn(S.btnClose, () => {
-    overlay.remove();
+    closeModal(overlay);
   });
   rowBtns.appendChild(closeBtn);
 }
