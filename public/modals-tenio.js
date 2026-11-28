@@ -64,12 +64,12 @@ function pillBtn(text, onClick) {
   const b = document.createElement("button");
   b.textContent = text;
   b.style.background =
-    "linear-gradient(90deg, rgba(98,90,255,1) 0%, rgba(150,103,255,1) 100%)";
+    "#e8e6e1";
   b.style.border = "0";
   b.style.borderRadius = "8px";
   b.style.padding = "10px 16px";
   b.style.fontSize = "14px";
-  b.style.color = "#fff";
+  b.style.color = "#08090a";
   b.style.cursor = "pointer";
   b.style.fontWeight = "600";
   b.style.whiteSpace = "nowrap";
@@ -135,7 +135,7 @@ function addSmallRowBox(parent, rowsArr) {
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       a.textContent = row.valueText;
-      a.style.color = "#7aa5ff";
+      a.style.color = "#d5d7d8";
       a.style.textDecoration = "none";
       a.style.wordBreak = "break-all";
       line.appendChild(a);
@@ -457,7 +457,7 @@ function showBurnConfirmModal({ tokenId, networkName, lang, onConfirm, onCancel 
   h.style.fontSize = "24px";
   h.style.fontWeight = "700";
   h.style.lineHeight = "1.3";
-  h.style.color = "rgb(180,160,255)";
+  h.style.color = "#e8e6e1";
   h.style.textAlign = "center";
   card.appendChild(h);
 
@@ -560,7 +560,7 @@ function showBurnCompleteModal({
   h.style.fontSize = "24px";
   h.style.fontWeight = "700";
   h.style.lineHeight = "1.3";
-  h.style.color = "rgb(180,160,255)";
+  h.style.color = "#e8e6e1";
   h.style.textAlign = "center";
   card.appendChild(h);
 

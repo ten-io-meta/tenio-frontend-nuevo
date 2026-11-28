@@ -1,10 +1,10 @@
 :root {
-  --bg: #0b0b0b;
-  --panel: #121212;
-  --muted: #9aa0a6;
-  --ok: #42d392;
-  --warn: #ff8b50;
-  --text: #eaeaea;
+  --bg: #08090a;
+  --panel: #17191b;
+  --muted: #a8acb0;
+  --ok: #91c6a5;
+  --warn: #e5bc98;
+  --text: #e8e6e1;
   --radius: 16px;
 }
 
@@ -171,7 +171,7 @@ input { min-width: 180px; }
   border-radius: 999px;
   border: 1px solid rgba(150, 170, 255, 0.35);
   background: rgba(20, 26, 45, 0.75);
-  color: #e8eefc;
+  color: #e8e6e1;
   text-decoration: none;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -185,43 +185,43 @@ input { min-width: 180px; }
 }
 /* UMBRAL: isolated responsive presentation; no financial logic in CSS. */
 body{overflow-y:auto;overflow-x:hidden}
-.umbral-app{--u-bg:#0b1019;--u-panel:#111b29;--u-line:#29394b;--u-text:#edf3ff;--u-muted:#a6b6cc;--u-signal:#93eadc;min-height:100vh;height:auto;background:var(--u-bg);color:var(--u-text);font:16px/1.65 system-ui,sans-serif}
+.umbral-app{--u-bg:#08090a;--u-panel:#17191b;--u-line:#53585e;--u-text:#e8e6e1;--u-muted:#a8acb0;--u-signal:#e8e6e1;min-height:100vh;height:auto;background:var(--u-bg);color:var(--u-text);font:16px/1.65 system-ui,sans-serif}
 .umbral-app .header{position:sticky;top:0;z-index:5;background:var(--u-bg);border-bottom:1px solid var(--u-line);display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px clamp(16px,4vw,48px);text-align:left}
 .umbral-app .app-brand{font-weight:800;letter-spacing:.16em;font-size:22px;color:var(--u-text);text-decoration:none}.app-brand span{color:var(--u-signal)}
-.umbral-app .app-nav{display:flex;flex-wrap:wrap;gap:18px;margin-left:auto}.app-nav a,.umbral-link{color:#b3d5ff;text-decoration:none;font-weight:650;font-size:14px}.app-nav a:hover,.umbral-link:hover{color:var(--u-signal);text-decoration:underline}.umbral-app .langSwitch{margin-left:0;background:var(--u-panel);border-color:var(--u-line)}
+.umbral-app .app-nav{display:flex;flex-wrap:wrap;gap:18px;margin-left:auto}.app-nav a,.umbral-link{color:#d5d7d8;text-decoration:none;font-weight:650;font-size:14px}.app-nav a:hover,.umbral-link:hover{color:var(--u-signal);text-decoration:underline}.umbral-app .langSwitch{margin-left:0;background:var(--u-panel);border-color:var(--u-line)}
 .umbral-main{width:min(1360px,100%);margin:0 auto;padding:0 clamp(16px,4vw,48px);min-width:0}
-.umbral-intro{padding:40px 0 28px;display:flex;justify-content:space-between;gap:24px;align-items:center}.umbral-intro>div:first-child{max-width:820px}.umbral-intro h1{font-size:clamp(40px,6vw,74px);letter-spacing:-.06em;line-height:1.08;margin:0}.umbral-intro h1 span{display:block;font-size:clamp(18px,3vw,29px);letter-spacing:-.02em;color:var(--u-muted);font-weight:500;margin-top:8px}.umbral-intro p:not(.eyebrow){max-width:68ch;color:var(--u-muted)}.chapter-mark{font-size:clamp(64px,11vw,150px);font-weight:800;letter-spacing:-.1em;line-height:1;color:#243744;white-space:nowrap}.chapter-mark span{font-size:12px;letter-spacing:.1em;color:var(--u-muted)}
-.umbral-app .eyebrow{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.14em;color:var(--u-signal);margin:0 0 10px}.umbral-primary,.umbral-app .mint-button{background:var(--u-signal);color:#081b1b;border:1px solid var(--u-signal);font-weight:750;padding:13px 20px;border-radius:9px;text-decoration:none}
+.umbral-intro{padding:40px 0 28px;display:flex;justify-content:space-between;gap:24px;align-items:center}.umbral-intro>div:first-child{max-width:820px}.umbral-intro h1{font-size:clamp(40px,6vw,74px);letter-spacing:-.06em;line-height:1.08;margin:0}.umbral-intro h1 span{display:block;font-size:clamp(18px,3vw,29px);letter-spacing:-.02em;color:var(--u-muted);font-weight:500;margin-top:8px}.umbral-intro p:not(.eyebrow){max-width:68ch;color:var(--u-muted)}.chapter-mark{font-size:clamp(64px,11vw,150px);font-weight:800;letter-spacing:-.1em;line-height:1;color:#26292c;white-space:nowrap}.chapter-mark span{font-size:12px;letter-spacing:.1em;color:var(--u-muted)}
+.umbral-app .eyebrow{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.14em;color:var(--u-signal);margin:0 0 10px}.umbral-primary,.umbral-app .mint-button{background:var(--u-signal);color:#08090a;border:1px solid var(--u-signal);font-weight:750;padding:13px 20px;border-radius:9px;text-decoration:none}
 .umbral-app .grid{height:auto;padding:0;grid-template-columns:minmax(245px,.72fr) minmax(0,1.6fr);align-items:start;gap:24px}
 .umbral-app .left{display:block;min-height:0;position:sticky;top:86px;background:var(--u-panel);border:1px solid var(--u-line);padding:12px;overflow:hidden}
-.art-frame{background:#070c13;border-radius:10px;overflow:hidden;display:flex;justify-content:center}.umbral-app .video,.art-poster{display:block;width:100%;height:auto;max-height:min(57vh,500px);object-fit:contain;aspect-ratio:9/16;border-radius:10px}.art-caption{padding:18px 8px 8px}.art-caption h2{font-size:20px;margin:0}.art-caption p{color:var(--u-muted);font-size:14px}
+.art-frame{background:#08090a;border-radius:10px;overflow:hidden;display:flex;justify-content:center}.umbral-app .video,.art-poster{display:block;width:100%;height:auto;max-height:min(57vh,500px);object-fit:contain;aspect-ratio:9/16;border-radius:10px}.art-caption{padding:18px 8px 8px}.art-caption h2{font-size:20px;margin:0}.art-caption p{color:var(--u-muted);font-size:14px}
 .umbral-app .right{padding:0;background:transparent;overflow:visible;gap:16px;min-width:0}
 .collection-panel,.mint-panel,.holdings-panel,.umbral-app .owner{background:var(--u-panel);border:1px solid var(--u-line);border-radius:16px;padding:clamp(16px,2.6vw,28px);min-width:0}
 .umbral-app h2{font-size:clamp(21px,2.4vw,28px);line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}.umbral-app h3{font-size:18px;margin:0 0 10px}.panel-heading{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}.snapshot-tag{color:var(--u-muted);font-size:12px;border:1px solid var(--u-line);padding:4px 9px;border-radius:6px}.snapshot-tag.verified{color:var(--u-signal)}.data-source{font-size:13px;color:var(--u-muted);margin:0 0 18px}
 .supply-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-end;margin:10px 0}.supply-head strong{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums}.supply-head span{color:var(--u-muted);font-size:14px}.supply-head>span{text-align:right}.supply-head p{margin:3px 0;font-size:13px;color:var(--u-muted)}
-.supply-bar{height:13px;border-radius:5px;overflow:hidden;display:flex;background:#34465c;margin:14px 0 18px}.live-segment{background:#93eadc}.burned-segment{background:#e2a478}.available-segment{background:#53677f}
-.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.metric{border:1px solid var(--u-line);border-top:3px solid #53677f;border-radius:9px;padding:12px;min-width:0}.metric.live{border-top-color:#93eadc}.metric.burned{border-top-color:#e2a478}.metric span{font-size:13px;color:var(--u-muted);display:block}.metric strong{font-size:34px;line-height:1.2;font-variant-numeric:tabular-nums;display:block;margin:6px 0}.metric p{font-size:12px;line-height:1.5;margin:0;color:var(--u-muted)}.equation{font-size:13px;color:#c6d4e7;margin:16px 0 6px}
-.umbral-app .note,.umbral-app .muted{color:var(--u-muted);font-size:13px}.umbral-app .warn{color:#ffd0a8;font-size:13px;overflow-wrap:anywhere}.umbral-app #mint{scroll-margin-top:90px}.price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 12px}.price-grid>div{padding:15px;border:1px solid var(--u-line);border-radius:10px;background:#0c1420}.price-grid span{font-size:13px;color:var(--u-muted)}.price-grid strong{display:block;font-size:clamp(22px,3vw,32px);letter-spacing:-.03em;line-height:1.3}.price-grid small{font-size:14px;color:var(--u-muted)}.price-grid p{font-size:12px;margin:6px 0;color:var(--u-muted)}
-.wallet-panel,.burn-panel{border-top:1px solid var(--u-line);margin-top:20px;padding-top:20px}.umbral-app .connection{white-space:normal;overflow-wrap:anywhere;margin:0 0 12px}.umbral-app button,.umbral-app input{border-color:var(--u-line);background:#0d1723;color:var(--u-text);min-height:44px;max-width:100%;font:inherit;font-size:14px}.umbral-app input{min-width:0;width:min(100%,200px)}.umbral-app button:not(:disabled){cursor:pointer}.umbral-app button:disabled{opacity:.54;cursor:not-allowed}.umbral-app button[aria-pressed=true]{border-color:var(--u-signal);color:var(--u-signal)}.umbral-app .connect-button{border-color:#6e91ae;width:100%;margin:6px 0}.umbral-app .mint-button{display:block;background:var(--u-signal);color:#081b1b;width:100%;margin-top:14px;font-size:16px}.umbral-app .mint-button:disabled{background:#34465c;color:#cfdbeb;border-color:#53677f;opacity:1}.umbral-app .burn-button{border-color:#96654b;color:#ffd0a8}.umbral-app .contract-details{font-size:13px;margin:10px 0;color:var(--u-muted)}.contract-details summary{cursor:pointer}.contract-details .addr{overflow-wrap:anywhere;white-space:normal}.contract-details a{color:#b3d5ff}.umbral-app .owned ul{list-style:none;padding:0}.umbral-app .owned li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--u-line)}.related-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0}.app-footer{border-top:1px solid var(--u-line);margin-top:28px;padding:24px 0;font-size:13px;color:var(--u-muted)}
+.supply-bar{height:13px;border-radius:5px;overflow:hidden;display:flex;background:#35393d;margin:14px 0 18px}.live-segment{background:#e8e6e1}.burned-segment{background:#96918b}.available-segment{background:#53585e}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.metric{border:1px solid var(--u-line);border-top:3px solid #53585e;border-radius:9px;padding:12px;min-width:0}.metric.live{border-top-color:#e8e6e1}.metric.burned{border-top-color:#96918b}.metric span{font-size:13px;color:var(--u-muted);display:block}.metric strong{font-size:34px;line-height:1.2;font-variant-numeric:tabular-nums;display:block;margin:6px 0}.metric p{font-size:12px;line-height:1.5;margin:0;color:var(--u-muted)}.equation{font-size:13px;color:#d1d0cc;margin:16px 0 6px}
+.umbral-app .note,.umbral-app .muted{color:var(--u-muted);font-size:13px}.umbral-app .warn{color:#f0c6a9;font-size:13px;overflow-wrap:anywhere}.umbral-app #mint{scroll-margin-top:90px}.price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 12px}.price-grid>div{padding:15px;border:1px solid var(--u-line);border-radius:10px;background:#111315}.price-grid span{font-size:13px;color:var(--u-muted)}.price-grid strong{display:block;font-size:clamp(22px,3vw,32px);letter-spacing:-.03em;line-height:1.3}.price-grid small{font-size:14px;color:var(--u-muted)}.price-grid p{font-size:12px;margin:6px 0;color:var(--u-muted)}
+.wallet-panel,.burn-panel{border-top:1px solid var(--u-line);margin-top:20px;padding-top:20px}.umbral-app .connection{white-space:normal;overflow-wrap:anywhere;margin:0 0 12px}.umbral-app button,.umbral-app input{border-color:var(--u-line);background:#17191b;color:var(--u-text);min-height:44px;max-width:100%;font:inherit;font-size:14px}.umbral-app input{min-width:0;width:min(100%,200px)}.umbral-app button:not(:disabled){cursor:pointer}.umbral-app button:disabled{opacity:.54;cursor:not-allowed}.umbral-app button[aria-pressed=true]{border-color:var(--u-signal);color:var(--u-signal)}.umbral-app .connect-button{border-color:#858a90;width:100%;margin:6px 0}.umbral-app .mint-button{display:block;background:var(--u-signal);color:#08090a;width:100%;margin-top:14px;font-size:16px}.umbral-app .mint-button:disabled{background:#35393d;color:#c5c8cb;border-color:#53585e;opacity:1}.umbral-app .burn-button{border-color:#926d5b;color:#f0c6a9}.umbral-app .contract-details{font-size:13px;margin:10px 0;color:var(--u-muted)}.contract-details summary{cursor:pointer}.contract-details .addr{overflow-wrap:anywhere;white-space:normal}.contract-details a{color:#d5d7d8}.umbral-app .owned ul{list-style:none;padding:0}.umbral-app .owned li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--u-line)}.related-nav{display:flex;flex-wrap:wrap;gap:14px;padding:16px 0}.app-footer{border-top:1px solid var(--u-line);margin-top:28px;padding:24px 0;font-size:13px;color:var(--u-muted)}
 .umbral-app :is(a,button,input,summary):focus-visible{outline:2px solid var(--u-signal);outline-offset:3px}
 @media(max-width:980px){.umbral-app .grid{grid-template-columns:minmax(0,1fr)}.umbral-app .left{position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:16px}.umbral-app .video,.art-poster{max-height:340px}.chapter-mark{display:none}}
 @media(max-width:600px){.umbral-app .header{gap:8px;padding:10px 16px}.umbral-app .app-nav{order:3;width:100%;margin:0;gap:16px}.umbral-app .langSwitch{margin-left:auto}.umbral-intro{padding:24px 0}.umbral-app .grid{gap:16px}.umbral-app .right{order:-1}.umbral-app .left{grid-template-columns:1fr}.umbral-app .video,.art-poster{max-height:360px}.metrics{grid-template-columns:1fr}.metric{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.metric strong{grid-row:1/3;grid-column:2}.metric p{grid-column:1}.price-grid{gap:8px}.price-grid>div{padding:12px}.umbral-app #mint{scroll-margin-top:120px}.umbral-app .burn-panel label{width:100%}.umbral-app .burn-panel input{flex:1}.umbral-app .related-nav{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.umbral-app *{scroll-behavior:auto!important;transition:none!important}}
 
 /* Native accessible receipt / ritual dialog. No external fonts or scripts. */
-.tenio-dialog{color:#edf3ff;background:#0d1521;border:1px solid #354b5c;border-radius:20px;width:min(880px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;overflow:auto;box-shadow:0 24px 80px #0009;overscroll-behavior:contain}
-.tenio-dialog::backdrop{background:#04070ddc;backdrop-filter:blur(5px)}
-.tenio-dialog-card{padding:clamp(18px,4vw,32px)}.tenio-dialog:not(.mint-receipt){max-width:600px;border-color:#795745;background:linear-gradient(150deg,#261c1b,#101722 65%)}.tenio-dialog:not(.mint-receipt) h2{color:#f1d3bf!important}
-.receipt-top,.receipt-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.receipt-brand{letter-spacing:.2em;font-weight:800;font-size:13px;color:#93eadc}.receipt-close{font-size:24px;min-width:44px;min-height:44px;cursor:pointer}.receipt-kicker{font-size:11px;letter-spacing:.14em;font-weight:700;color:#93eadc;margin:10px 0}.receipt-title{font-size:clamp(28px,4vw,46px);line-height:1.1;letter-spacing:-.04em;margin:10px 0}.receipt-intro{color:#bacade;line-height:1.6;margin:0 0 22px}.receipt-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:24px;align-items:start}.receipt-media{background:radial-gradient(ellipse at center,#294349,#080d15 70%);border:1px solid #354b5c;border-radius:14px;min-height:240px;display:grid;place-items:center;overflow:hidden}.receipt-placeholder{font-size:clamp(32px,8vw,74px);font-weight:200;letter-spacing:.1em;color:#b5d4d2;padding:30px 12px}.receipt-video{display:block;width:100%;max-height:46dvh;object-fit:contain;background:#070c13}.receipt-info{min-width:0}.receipt-number{font-size:clamp(40px,6vw,64px);line-height:1.15;font-weight:750;letter-spacing:-.05em;color:#edf3ff}.receipt-network,.receipt-duration,.receipt-state,.receipt-wallet-status,.receipt-note,.receipt-uri{font-size:13px;line-height:1.55;color:#a6b6cc;overflow-wrap:anywhere}.receipt-media-name{font-weight:700}.receipt-actions{display:grid;gap:9px;margin:18px 0 8px}.receipt-primary,.receipt-secondary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:10px 14px;border-radius:9px;font-size:14px;font-weight:650;text-decoration:none;cursor:pointer;white-space:normal;text-align:center;overflow-wrap:anywhere}.receipt-primary{background:#93eadc;color:#081b1b;border:1px solid #93eadc}.receipt-secondary{background:#131f2d;color:#d6e5f5;border:1px solid #354b5c}.receipt-primary:disabled{opacity:.6;cursor:wait}.receipt-details{margin:22px 0 14px;border-top:1px solid #354b5c;border-bottom:1px solid #354b5c;padding:12px 0}.receipt-details summary{cursor:pointer;padding:8px 0;color:#c9d9ed;font-size:14px}.receipt-footer{justify-content:flex-end}.receipt-note{margin-bottom:0}.tenio-dialog :is(a,button,summary):focus-visible{outline:2px solid #93eadc;outline-offset:3px}
+.tenio-dialog{color:#e8e6e1;background:#111315;border:1px solid #53585e;border-radius:20px;width:min(880px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;overflow:auto;box-shadow:0 24px 80px #0009;overscroll-behavior:contain}
+.tenio-dialog::backdrop{background:#08090adc;backdrop-filter:blur(5px)}
+.tenio-dialog-card{padding:clamp(18px,4vw,32px)}.tenio-dialog:not(.mint-receipt){max-width:600px;border-color:#846858;background:linear-gradient(150deg,#211c19,#141618 65%)}.tenio-dialog:not(.mint-receipt) h2{color:#f0c6a9!important}
+.receipt-top,.receipt-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.receipt-brand{letter-spacing:.2em;font-weight:800;font-size:13px;color:#e8e6e1}.receipt-close{font-size:24px;min-width:44px;min-height:44px;cursor:pointer}.receipt-kicker{font-size:11px;letter-spacing:.14em;font-weight:700;color:#e8e6e1;margin:10px 0}.receipt-title{font-size:clamp(28px,4vw,46px);line-height:1.1;letter-spacing:-.04em;margin:10px 0}.receipt-intro{color:#bfc2c5;line-height:1.6;margin:0 0 22px}.receipt-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:24px;align-items:start}.receipt-media{background:radial-gradient(ellipse at center,#35393d,#08090a 70%);border:1px solid #53585e;border-radius:14px;min-height:240px;display:grid;place-items:center;overflow:hidden}.receipt-placeholder{font-size:clamp(32px,8vw,74px);font-weight:200;letter-spacing:.1em;color:#d1d0cc;padding:30px 12px}.receipt-video{display:block;width:100%;max-height:46dvh;object-fit:contain;background:#08090a}.receipt-info{min-width:0}.receipt-number{font-size:clamp(40px,6vw,64px);line-height:1.15;font-weight:750;letter-spacing:-.05em;color:#e8e6e1}.receipt-network,.receipt-duration,.receipt-state,.receipt-wallet-status,.receipt-note,.receipt-uri{font-size:13px;line-height:1.55;color:#a8acb0;overflow-wrap:anywhere}.receipt-media-name{font-weight:700}.receipt-actions{display:grid;gap:9px;margin:18px 0 8px}.receipt-primary,.receipt-secondary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:10px 14px;border-radius:9px;font-size:14px;font-weight:650;text-decoration:none;cursor:pointer;white-space:normal;text-align:center;overflow-wrap:anywhere}.receipt-primary{background:#e8e6e1;color:#08090a;border:1px solid #e8e6e1}.receipt-secondary{background:#26292c;color:#e8e6e1;border:1px solid #53585e}.receipt-primary:disabled{opacity:.6;cursor:wait}.receipt-details{margin:22px 0 14px;border-top:1px solid #53585e;border-bottom:1px solid #53585e;padding:12px 0}.receipt-details summary{cursor:pointer;padding:8px 0;color:#d1d0cc;font-size:14px}.receipt-footer{justify-content:flex-end}.receipt-note{margin-bottom:0}.tenio-dialog :is(a,button,summary):focus-visible{outline:2px solid #e8e6e1;outline-offset:3px}
 @media(max-width:600px){.tenio-dialog{width:calc(100% - 20px);max-height:calc(100dvh - 20px);border-radius:12px}.receipt-layout{grid-template-columns:1fr;gap:12px}.receipt-media{min-height:130px}.receipt-video{max-height:32dvh}.receipt-actions{margin:12px 0}.receipt-title{font-size:30px}.receipt-footer button{flex:1}}
 
-.artwork-player{min-width:0}.artwork-status{font-size:12px;color:#a6b6cc;line-height:1.5;padding:9px 4px 0}.artwork-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px}.artwork-links a{font-size:12px}.artwork-links button{font-size:12px;min-height:36px;padding:5px 10px}
+.artwork-player{min-width:0}.artwork-status{font-size:12px;color:#a8acb0;line-height:1.5;padding:9px 4px 0}.artwork-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px}.artwork-links a{font-size:12px}.artwork-links button{font-size:12px;min-height:36px;padding:5px 10px}
 
-.umbral-app .disconnect-button{width:100%;margin:6px 0;border-color:#6e91ae}.umbral-app .wallet-choices{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.umbral-app .wallet-choices button{flex:1 1 140px;overflow-wrap:anywhere}.umbral-app .wallet-name{color:var(--u-signal)}
+.umbral-app .disconnect-button{width:100%;margin:6px 0;border-color:#858a90}.umbral-app .wallet-choices{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.umbral-app .wallet-choices button{flex:1 1 140px;overflow-wrap:anywhere}.umbral-app .wallet-name{color:var(--u-signal)}
 
 /* Collector artwork card: restrained accents, explicit distinction between collection preview and token metadata. */
 .umbral-app .wallet-picker{margin:12px 0}.umbral-app .other-wallets{font-size:13px;color:var(--u-muted);margin:10px 0}.umbral-app .other-wallets summary{cursor:pointer;padding:8px 0}
-.umbral-app .owned li.owned-artwork{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:18px;padding:16px;border:1px solid var(--u-line);border-radius:14px;background:#0d1520;margin:12px 0;align-items:start}.owned-art-media{min-width:0;border-radius:9px;overflow:hidden;background:#080c13}.owned-art-media video{display:block;width:100%;aspect-ratio:2/3;object-fit:contain}.owned-art-info{min-width:0}.owned-art-info h3{font-size:20px;line-height:1.25;margin:6px 0;color:#edf3ff}.owned-art-number{font-size:24px;font-weight:700;margin:8px 0;color:#edf3ff}.owned-art-number span{display:block;font-size:12px;font-weight:400;color:var(--u-muted)}.owned-art-verified{font-size:12px;color:var(--u-signal);margin:8px 0}.owned-art-facts{display:grid;gap:8px;margin:12px 0}.owned-art-facts dt{font-size:12px;color:var(--u-muted)}.owned-art-facts dd{font-size:14px;margin:3px 0 0;color:#edf3ff}.owned-art-actions{display:flex;gap:8px;flex-wrap:wrap}.umbral-app .owned-art-open{border-color:#6e91ae;background:#1b293b}.owned-art-details{font-size:12px;margin-top:14px;color:var(--u-muted);overflow-wrap:anywhere}.owned-art-details summary{cursor:pointer}.owned-art-details button{display:block;margin-top:8px}.owned-art-details a{color:#b3d5ff}@media(max-width:600px){.umbral-app .owned li.owned-artwork{grid-template-columns:minmax(0,1fr);gap:12px}.owned-art-media video{max-height:260px}.owned-art-actions button{flex:1 1 130px}}
+.umbral-app .owned li.owned-artwork{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:18px;padding:16px;border:1px solid var(--u-line);border-radius:14px;background:#111315;margin:12px 0;align-items:start}.owned-art-media{min-width:0;border-radius:9px;overflow:hidden;background:#08090a}.owned-art-media video{display:block;width:100%;aspect-ratio:2/3;object-fit:contain}.owned-art-info{min-width:0}.owned-art-info h3{font-size:20px;line-height:1.25;margin:6px 0;color:#e8e6e1}.owned-art-number{font-size:24px;font-weight:700;margin:8px 0;color:#e8e6e1}.owned-art-number span{display:block;font-size:12px;font-weight:400;color:var(--u-muted)}.owned-art-verified{font-size:12px;color:var(--u-signal);margin:8px 0}.owned-art-facts{display:grid;gap:8px;margin:12px 0}.owned-art-facts dt{font-size:12px;color:var(--u-muted)}.owned-art-facts dd{font-size:14px;margin:3px 0 0;color:#e8e6e1}.owned-art-actions{display:flex;gap:8px;flex-wrap:wrap}.umbral-app .owned-art-open{border-color:#858a90;background:#26292c}.owned-art-details{font-size:12px;margin-top:14px;color:var(--u-muted);overflow-wrap:anywhere}.owned-art-details summary{cursor:pointer}.owned-art-details button{display:block;margin-top:8px}.owned-art-details a{color:#d5d7d8}@media(max-width:600px){.umbral-app .owned li.owned-artwork{grid-template-columns:minmax(0,1fr);gap:12px}.owned-art-media video{max-height:260px}.owned-art-actions button{flex:1 1 130px}}
 
 /* Mobile experience pass 1 — presentation only; retain all financial disclosures. */
 @media(max-width:980px){
@@ -245,7 +245,7 @@ body{overflow-y:auto;overflow-x:hidden}
  .umbral-primary{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;text-align:center}
  .umbral-intro .umbral-link,.art-caption .umbral-link,.artwork-links a,.related-nav a{display:inline-flex;align-items:center;min-height:44px}
  .umbral-app .left{padding:8px;gap:0;display:block}
- .art-frame{background:#070c13;aspect-ratio:9/16;max-height:min(64dvh,480px);align-items:center}
+ .art-frame{background:#08090a;aspect-ratio:9/16;max-height:min(64dvh,480px);align-items:center}
  .umbral-app .video,.umbral-app .art-poster{width:100%;height:100%;max-height:none;object-fit:contain}
  .artwork-status{padding:10px 8px 0}
  .artwork-links{padding:0 8px}
@@ -276,17 +276,17 @@ body{overflow-y:auto;overflow-x:hidden}
 
 /* Pass 2: cinematic composition, original media, no synthetic artwork. */
 .umbral-portal{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.76fr);grid-template-areas:"title art" "story art";gap:12px clamp(24px,6vw,90px);align-items:center;max-width:1200px;margin:0 auto;padding:clamp(28px,5vw,72px) 0 clamp(32px,6vw,80px);isolation:isolate}
-.umbral-portal::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 68% 40%,#20394460,transparent 68%)}
+.umbral-portal::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 68% 40%,#35393d38,transparent 68%)}
 .portal-title{grid-area:title;align-self:end;min-width:0}
-.portal-title h1{font-size:clamp(54px,8.7vw,128px);line-height:.94;letter-spacing:-.065em;margin:12px 0;font-weight:300;color:#edf3ff}
-.portal-subtitle{font-size:clamp(18px,2.8vw,34px);font-weight:400;letter-spacing:.03em;color:#b6c8d9;margin:12px 0}
+.portal-title h1{font-size:clamp(54px,8.7vw,128px);line-height:.94;letter-spacing:-.065em;margin:12px 0;font-weight:300;color:#e8e6e1}
+.portal-subtitle{font-size:clamp(18px,2.8vw,34px);font-weight:400;letter-spacing:.03em;color:#a8acb0;margin:12px 0}
 .umbral-app .portal-art{grid-area:art;position:relative;top:auto;display:block;background:transparent;border:0;padding:0;min-width:0}
-.portal-art .art-frame{max-width:440px;margin:0 auto;aspect-ratio:9/16;max-height:min(70dvh,680px);border:1px solid #36505d;border-radius:6px;box-shadow:0 0 55px #85d6d31a;background:#060a10}
+.portal-art .art-frame{max-width:440px;margin:0 auto;aspect-ratio:9/16;max-height:min(70dvh,680px);border:1px solid #53585e;border-radius:6px;box-shadow:0 0 55px #bfc2c50d;background:#08090a}
 .umbral-app .portal-art :is(.video,.art-poster){width:100%;height:100%;max-height:none;object-fit:contain}
 .portal-art .artwork-status,.portal-art .artwork-links,.portal-caption{max-width:440px;margin-inline:auto}
-.portal-caption,.portal-free{font-size:12px;color:#a6b6cc}
+.portal-caption,.portal-free{font-size:12px;color:#a8acb0}
 .portal-story{grid-area:story;align-self:start;min-width:0;max-width:56ch}
-.portal-story>p:not(.portal-line){color:#a6b6cc}
+.portal-story>p:not(.portal-line){color:#a8acb0}
 .portal-line{font-size:clamp(26px,4vw,48px);font-weight:350;line-height:1.16;letter-spacing:-.04em;margin:12px 0 20px}
 .portal-cta{display:flex;justify-content:space-between;align-items:center;min-height:52px;max-width:360px;margin:22px 0 12px}
 .portal-links{display:flex;flex-wrap:wrap;gap:4px 20px}
@@ -297,12 +297,12 @@ body{overflow-y:auto;overflow-x:hidden}
 .portal-content :is(.mint-panel,.holdings-panel,.collection-panel)>h2,.portal-content .panel-heading h2{font-size:clamp(28px,4vw,44px);font-weight:450;letter-spacing:-.045em}
 .channel-intro{color:var(--u-muted)}
 .portal-content .owned ul{display:grid;gap:16px}
-.portal-content .owned li.owned-artwork{margin:0;background:linear-gradient(140deg,#162534,#0a111a 65%);border-radius:10px;padding:clamp(12px,3vw,24px)}
+.portal-content .owned li.owned-artwork{margin:0;background:linear-gradient(140deg,#26292c,#111315 65%);border-radius:10px;padding:clamp(12px,3vw,24px)}
 .portal-content .owned-art-number{font-size:clamp(36px,6vw,58px);font-weight:350;letter-spacing:-.045em}
-.portal-content .burn-panel{background:#22191640;border:1px solid #584237;border-radius:10px;padding:18px}
-.mint-receipt .tenio-dialog-card{background:radial-gradient(ellipse at 25% 10%,#28474c88,transparent 55%),#0d1521}
-.receipt-seal{display:flex;gap:14px;align-items:center;border-top:1px solid #48676f;border-bottom:1px solid #48676f;padding:12px 0;margin:12px 0 20px;color:#b8d4d7;font-size:12px;letter-spacing:.12em}
-.receipt-seal-symbol{font-size:25px;letter-spacing:.15em;color:#93eadc;font-weight:300}
+.portal-content .burn-panel{background:#26292c40;border:1px solid #68615d;border-radius:10px;padding:18px}
+.mint-receipt .tenio-dialog-card{background:radial-gradient(ellipse at 25% 10%,#35393d66,transparent 55%),#111315}
+.receipt-seal{display:flex;gap:14px;align-items:center;border-top:1px solid #53585e;border-bottom:1px solid #53585e;padding:12px 0;margin:12px 0 20px;color:#d1d0cc;font-size:12px;letter-spacing:.12em}
+.receipt-seal-symbol{font-size:25px;letter-spacing:.15em;color:#e8e6e1;font-weight:300}
 .mint-receipt .receipt-title{font-weight:350;font-size:clamp(28px,5vw,54px)}
 .mint-receipt .receipt-number{font-weight:350}
 .mint-receipt .receipt-channel{width:100%}
@@ -321,11 +321,45 @@ body{overflow-y:auto;overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){.umbral-portal *,.mint-receipt *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Explicit wallet-app navigation. No automatic connection. */
-.mobile-wallet-help{margin:16px 0;padding:16px;border:1px solid var(--u-line);border-radius:12px;background:#0d1723;min-width:0}
+.mobile-wallet-help{margin:16px 0;padding:16px;border:1px solid var(--u-line);border-radius:12px;background:#17191b;min-width:0}
 .mobile-wallet-help p{overflow-wrap:anywhere}
-.wallet-open-app{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 14px;color:var(--u-text);text-decoration:none;border:1px solid #6e91ae;border-radius:9px;background:#152333}
+.wallet-open-app{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 14px;color:var(--u-text);text-decoration:none;border:1px solid #858a90;border-radius:9px;background:#26292c}
 .wallet-open-app small{display:block;color:var(--u-muted);font-size:12px}
 .wallet-open-rabby{margin-top:12px;padding:14px;border:1px solid var(--u-line);border-radius:9px}
 .umbral-app .wallet-open-rabby input{display:block;width:100%;margin:6px 0;font-size:16px}
 .umbral-app .wallet-open-rabby button{width:100%;min-height:44px}
 .mobile-wallet-help a:focus-visible{outline:2px solid var(--u-signal);outline-offset:3px}
+
+/* Mineral identity — shared across desktop and mobile. No media replacement. */
+.umbral-app{--u-bg:#08090a;--u-panel:#17191b;--u-line:#53585e;--u-text:#e8e6e1;--u-muted:#a8acb0;--u-signal:#e8e6e1;color-scheme:dark}
+.umbral-app .header{gap:8px 18px}
+.umbral-app .app-brand{font-weight:650;letter-spacing:.17em}
+.umbral-app .langSwitch button.active{background:#26292c;color:#e8e6e1}
+.portal-title h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:.015em;font-size:clamp(50px,7.7vw,112px)}
+.portal-subtitle{font-family:Georgia,"Times New Roman",serif;letter-spacing:.035em}
+.portal-line{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.24}
+.umbral-portal::before{background:radial-gradient(ellipse at 68% 40%,#26292c55,transparent 68%)}
+.portal-art .art-frame{aspect-ratio:2/3;max-height: min(72dvh,690px);border-radius:4px;box-shadow:none;max-width:460px}
+.portal-content .panel-heading h2,.portal-content .holdings-panel>h2,.mint-receipt .receipt-title{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.025em}
+.umbral-app .umbral-primary,.umbral-app .mint-button,.receipt-primary{background:#e8e6e1;border-color:#e8e6e1;color:#08090a;border-radius:4px}
+.umbral-app .mint-button:disabled{background:#35393d;color:#c5c8cb;border-color:#53585e}
+.umbral-app .snapshot-tag.verified,.owned-art-verified{color:#91c6a5}
+.live-segment{background:#e8e6e1}.burned-segment{background:#96918b}.available-segment{background:#53585e}
+.metric.live{border-top-color:#e8e6e1}.metric.burned{border-top-color:#96918b}
+.portal-content .owned li.owned-artwork,.mint-receipt .tenio-dialog-card{background:#17191b}
+.portal-content .burn-panel{background:#17191b;border-color:#68615d}
+.receipt-seal-symbol{font-family:Georgia,"Times New Roman",serif}
+.umbral-app #channel{scroll-margin-top:100px}
+@media(max-width:760px){
+ .umbral-app .header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px;gap:0 8px}
+ .umbral-app .app-brand{font-size:18px}
+ .umbral-app .app-nav{gap:0}
+ .umbral-app .app-nav a{min-height:44px}
+ .portal-title h1{font-size:clamp(42px,12.7vw,84px);letter-spacing:.025em}
+ .portal-subtitle{font-size:18px}
+ .umbral-portal{gap:12px;padding-top:22px}
+ .portal-art .art-frame{width:100%;max-width:100%;max-height:min(68dvh,600px)}
+ .portal-story{max-width:none}
+ .portal-line{font-size:clamp(27px,7vw,42px)}
+ .umbral-app #mint,.umbral-app #channel{scroll-margin-top:140px}
+}
