@@ -26,6 +26,8 @@ for(const lang of langs){
  }
 }
 assert.deepEqual(locations.sort(),expected.sort(),'sitemap coverage');
+assert.equal(all.length,50,'bilingual public pages');
+for(const lang of langs){const ash=all.find(x=>x.rel==='/discover/'+lang+'/ashes.html');assert(ash&&ash.html.includes('The network never forgets.'));assert(!/<(?:video|audio|iframe)\b/i.test(ash.html),'ashes must not host playback');}
 assert(readFileSync(join(root,'robots.txt'),'utf8').includes('Sitemap: '+base+'/sitemap.xml'),'robots sitemap');
 const reached=new Set(['/discover/es/index.html']);const queue=[...reached];while(queue.length){const p=queue.pop();const h=all.find(x=>x.rel===p)?.html||'';for(const m of h.matchAll(/href="(\/discover\/[^"#?]+\.html)"/g)){if(!reached.has(m[1])){reached.add(m[1]);queue.push(m[1]);}}}
 assert.equal(reached.size,all.length,'unreachable documentation pages');

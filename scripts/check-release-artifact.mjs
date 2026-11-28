@@ -20,7 +20,7 @@ async function visit(dir){
  }
 }
 await visit(root);entries.sort((a,b)=>a.path.localeCompare(b.path,'en'));
-assert.equal(entries.filter(x=>/^discover\/(?:es|en)\/.*\.html$/.test(x.path)).length,48);
+assert.equal(entries.filter(x=>/^discover\/(?:es|en)\/.*\.html$/.test(x.path)).length,50);
 const rootHtml=await readFile(join(root,'index.html'),'utf8');
 assert(rootHtml.includes('href="'+origin+'/"'));
 const js=rootHtml.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];assert(js,'missing entry asset');
@@ -30,9 +30,9 @@ assert(!bundle.includes('127.0.0.1:8545'),'local RPC in release bundle');
 assert(bundle.includes('ipfs://bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/umbral.png'),'expected public NFT image missing');
 assert(!bundle.includes('bafybeigdqexample'),'placeholder image in release bundle');
 const sitemap=await readFile(join(root,'sitemap.xml'),'utf8');
-assert.equal([...sitemap.matchAll(/<loc>/g)].length,49);
+assert.equal([...sitemap.matchAll(/<loc>/g)].length,51);
 for(const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)){assert(m[1].startsWith(origin+'/'));const p=m[1].slice(origin.length+1)||'index.html';assert(entries.some(e=>e.path===p),'sitemap missing build file '+p);}
-const manifest={gitCommit:process.env.GITHUB_SHA??null,canonicalOrigin:origin,files:entries,publicHtmlPages:48,sitemapUrls:49,productionContractAddresses:addresses};
+const manifest={gitCommit:process.env.GITHUB_SHA??null,canonicalOrigin:origin,files:entries,publicHtmlPages:50,sitemapUrls:51,productionContractAddresses:addresses};
 await mkdir('release-evidence',{recursive:true});await writeFile('release-evidence/manifest.json',JSON.stringify(manifest,null,2)+'\n');
 console.log('TENIO_RELEASE_ARTIFACT '+JSON.stringify({gitCommit:manifest.gitCommit,files:entries.length,manifestSha256:sha(await readFile('release-evidence/manifest.json')),indexSha256:entries.find(e=>e.path==='index.html').sha256,entryAsset:js,entryAssetSha256:entries.find(e=>e.path===js.slice(1)).sha256}));
 

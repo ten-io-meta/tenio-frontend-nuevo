@@ -43,6 +43,11 @@ try{
     await evaluate('document.querySelector(".mobile-nav summary").click()');
     assert.equal(await evaluate('document.querySelector(".mobile-nav").open'),true);
   }
+  await go('/discover/es/ashes.html');
+  assert.equal(await evaluate('!!document.querySelector(".ashes-intro") && document.body.innerText.includes("The network never forgets.") && !document.querySelector("video,audio,iframe")'),true,'ashes memory page');
+  assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'ashes overflow');
+  await evaluate('document.querySelector(".language").click()');
+  await wait('location.pathname==="/discover/en/ashes.html"','ashes translation');
   await go('/discover/es/umbral.html');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,'horizontal overflow article '+width);
   assert.equal(await evaluate('document.querySelectorAll(".page-index a").length >= 4'),true);
