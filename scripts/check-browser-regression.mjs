@@ -117,5 +117,33 @@ try{
  await wait('document.body.innerText.includes("Datos financieros no verificados") || document.body.innerText.includes("Financial data not verified")','unverified snapshot warning');
  assert.equal(await evaluate('(()=>{const b=Array.from(document.querySelectorAll("button")).filter(b=>/Mintear fragmento|Mint fragment|^Quemar$|^Burn$/.test(b.textContent.trim()));return b.length===2&&b.every(x=>x.disabled);})()'),true);
  assert.equal(await evaluate('window.__tenioMock.calls.includes("wallet_switchEthereumChain")'),false);
+ await evaluate('document.querySelector(".disconnect-button").click()');
+ await wait('!!document.querySelector(".connect-button") && document.querySelector(".owned b").textContent.includes("—")','disconnect clears state');
+ await go('/?walletMock=1');await wait('!!document.querySelector(".connect-button")','no automatic reconnect on navigation');
+ assert.equal(await evaluate('window.__tenioMock.calls.includes("eth_requestAccounts")'),false);
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:'('+function(){
+   const calls={MetaMask:[],Rabby:[]};
+   window.__multiCalls=calls;
+   for(const [name,account] of [['MetaMask','0x0000000000000000000000000000000000005678'],['Rabby','0x0000000000000000000000000000000000009999']]){
+     const provider={on(){},removeListener(){},async request({method}){calls[name].push(method);if(method==='eth_accounts'||method==='eth_requestAccounts')return [account];if(method==='eth_chainId')return '0x1';throw Error('mock read unavailable');}};
+     window.addEventListener('eip6963:requestProvider',()=>window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{info:{name,uuid:name,rdns:name},provider}})));
+     if(name==='Rabby')window.ethereum=provider;
+   }
+ }.toString()+')();'});
+ await go('/?multi=1');await wait('!!document.querySelector(".connect-button")','multi wallet ready');
+ assert.equal(await evaluate('window.__multiCalls.MetaMask.length+window.__multiCalls.Rabby.length'),0,'no automatic wallet request');
+ await evaluate('document.querySelector(".connect-button").click()');
+ await wait('!!document.querySelector(".wallet-choices")','explicit wallet chooser');
+ await evaluate('Array.from(document.querySelectorAll(".wallet-choices button")).find(b=>b.textContent==="MetaMask").click()');
+ await wait('document.querySelector(".connection").textContent.includes("0000000000000000000000000000000000005678")','MetaMask explicitly selected');
+ assert.equal(await evaluate('window.__multiCalls.Rabby.length'),0,'Rabby not contacted');
+ await evaluate('document.querySelector(".disconnect-button").click()');
+ await wait('!!document.querySelector(".connect-button")','multi disconnect');
+ await evaluate('document.querySelector(".connect-button").click()');
+ await wait('!!document.querySelector(".wallet-choices")','choose again');
+ await evaluate('Array.from(document.querySelectorAll(".wallet-choices button")).find(b=>b.textContent==="Rabby").click()');
+ await wait('document.querySelector(".connection").textContent.includes("0000000000000000000000000000000000009999")','Rabby explicitly selected');
+ assert.equal(await evaluate('Object.values(window.__multiCalls).flat().some(m=>/sendTransaction|sign/i.test(m))'),false);
+ console.log('Explicit multi-wallet selection, local disconnect and no automatic reconnection passed.');
  console.log('Mock wallet connect/reject and failed RPC fail-closed passed; no automatic switch, signing or transaction calls.');
 }finally{ws?.close();chrome.kill();server.kill();await delay(500);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

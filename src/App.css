@@ -216,3 +216,5 @@ body{overflow-y:auto;overflow-x:hidden}
 @media(max-width:600px){.tenio-dialog{width:calc(100% - 20px);max-height:calc(100dvh - 20px);border-radius:12px}.receipt-layout{grid-template-columns:1fr;gap:12px}.receipt-media{min-height:130px}.receipt-video{max-height:32dvh}.receipt-actions{margin:12px 0}.receipt-title{font-size:30px}.receipt-footer button{flex:1}}
 
 .artwork-player{min-width:0}.artwork-status{font-size:12px;color:#a6b6cc;line-height:1.5;padding:9px 4px 0}.artwork-links{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px}.artwork-links a{font-size:12px}.artwork-links button{font-size:12px;min-height:36px;padding:5px 10px}
+
+.umbral-app .disconnect-button{width:100%;margin:6px 0;border-color:#6e91ae}.umbral-app .wallet-choices{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.umbral-app .wallet-choices button{flex:1 1 140px;overflow-wrap:anywhere}.umbral-app .wallet-name{color:var(--u-signal)}

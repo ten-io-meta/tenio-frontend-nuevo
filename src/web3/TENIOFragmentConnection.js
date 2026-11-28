@@ -1,16 +1,3 @@
-// Protege el provider para que MetaMask no se pelee con otras extensiones
-if (typeof window !== "undefined" && window.ethereum) {
-  try {
-    Object.defineProperty(window, "ethereum", {
-      configurable: true,
-      writable: false,
-      value: window.ethereum
-    });
-  } catch (e) {
-    console.warn("Ethereum provider conflict ignored:", e);
-  }
-}
-
 // TENIOFragmentConnection.js
 // v7.3 – añade post-mint modal + protección provider + helpers red/tokenId
 // Mantiene toda la lógica anterior (stats, burn, withdraw, etc.)
@@ -18,6 +5,7 @@ if (typeof window !== "undefined" && window.ethereum) {
 import { BrowserProvider, Contract, formatEther, parseEther, getAddress } from "ethers";
 import { validateReserveSnapshot, normalizeTokenId } from "./financial-safety.mjs";
 import ABI from "./UmbralFragment.json";
+import {selectedWallet,requireWallet} from "./wallet-session.mjs";
 import {MAINNET_MINT_RELEASED,verifyUmbralMintContext} from "./umbral-mint-guard.mjs";
 
 // ---------- ENV ----------
@@ -58,7 +46,7 @@ function ipfsPath(ipfsUrl) {
 async function getNetworkName() {
   if (!hasWindowEthereum()) return "Ethereum";
   try {
-    const chainIdHex = await window.ethereum.request({ method: "eth_chainId" });
+    const chainIdHex = await requireWallet().request({ method: "eth_chainId" });
     const hex = (chainIdHex || "").toLowerCase();
     if (hex === "0xaa36a7") return "Sepolia"; // 11155111
     if (hex === "0x1")      return "Ethereum";
@@ -72,11 +60,11 @@ async function getNetworkName() {
 async function getActiveWalletAddress() {
   if (!hasWindowEthereum()) return "0x????";
   try {
-    const accts = await window.ethereum.request({ method: "eth_accounts" });
+    const accts = await requireWallet().request({ method: "eth_accounts" });
     if (accts && accts[0]) return accts[0];
   } catch {}
   try {
-    if (window.ethereum.selectedAddress) return window.ethereum.selectedAddress;
+    if (requireWallet().raw.selectedAddress) return requireWallet().raw.selectedAddress;
   } catch {}
   return "0x????";
 }
@@ -135,15 +123,15 @@ export async function getHeroVideoHttp() {
 
 // ---------- Provider ----------
 export function hasWindowEthereum() {
-  return typeof window !== "undefined" && window.ethereum;
+  return Boolean(selectedWallet());
 }
 export async function getAccounts() {
   if (!hasWindowEthereum()) throw new Error("No Ethereum provider");
-  return await window.ethereum.request({ method: "eth_requestAccounts" });
+  return await requireWallet().request({ method: "eth_requestAccounts" });
 }
 export async function getChainId() {
   if (!hasWindowEthereum()) return null;
-  return await window.ethereum.request({ method: "eth_chainId" });
+  return await requireWallet().request({ method: "eth_chainId" });
 }
 
 // ---------- Net helpers ----------
@@ -165,7 +153,7 @@ export async function ensureNetwork(expected) {
   const wanted = chainFor(expected);
   if (!hasWindowEthereum()) throw new Error("No provider");
   if ((await getChainId())?.toLowerCase() !== wanted) {
-    await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:wanted}]});
+    await requireWallet().request({method:"wallet_switchEthereumChain",params:[{chainId:wanted}]});
   }
   await assertNetwork(expected);
 }
@@ -208,25 +196,30 @@ function requireAddress(addr) {
   return address;
 }
 export async function getReadContract(activeAddr, expectedNet = null) {
+  const session=requireWallet();
   const address = requireAddress(activeAddr), inferred = inferExpectedNetworkFromAddress(activeAddr);
   if (expectedNet && expectedNet !== inferred) throw new Error("Contract/network mismatch");
   await assertNetwork(inferred);
-  const provider = new BrowserProvider(window.ethereum);
+  const provider = new BrowserProvider(session);
   if (await provider.getCode(address) === "0x") throw new Error("No deployed contract code");
   await assertNetwork(inferred);
+  requireWallet(session);
   return new Contract(address,ABI,provider);
 }
-async function assertWriteContext(activeAddr,expectedAccount) {
+async function assertWriteContext(activeAddr,expectedAccount,session=requireWallet()) {
+  requireWallet(session);
   await assertNetwork(inferExpectedNetworkFromAddress(activeAddr));
-  const accounts = await window.ethereum.request({method:"eth_accounts"});
+  const accounts = await requireWallet().request({method:"eth_accounts"});
+  requireWallet(session);
   if (!expectedAccount || accounts?.[0]?.toLowerCase() !== expectedAccount.toLowerCase()) throw new Error("Wallet account changed");
 }
 export async function getWriteContract(activeAddr,expectedAccount) {
+ const session=requireWallet();
   const read = await getReadContract(activeAddr);
-  await assertWriteContext(activeAddr,expectedAccount);
+  await assertWriteContext(activeAddr,expectedAccount,session);
   const signer = await read.runner.getSigner(expectedAccount);
   if ((await signer.getAddress()).toLowerCase() !== expectedAccount.toLowerCase()) throw new Error("Wallet signer changed");
-  await assertWriteContext(activeAddr,expectedAccount);
+  await assertWriteContext(activeAddr,expectedAccount,session);
   return read.connect(signer);
 }
 export async function getStats(activeAddr,chainIdHex=null,explicit=null) {
@@ -277,6 +270,7 @@ function receiptEvent(receipt,c,eventName,predicate) {
   return null;
 }
 export async function mintNext(activeAddr,metadataCidOrPath,expectedAccount) {
+ const session=requireWallet();
   const expected=inferExpectedNetworkFromAddress(activeAddr);
   const local=LOCAL_EVM_TEST&&expected==="sepolia";
   if(!local&&(!MAINNET_MINT_RELEASED||expected!=="mainnet"))throw new Error("Mainnet mint paused pending verified metadata");
@@ -287,30 +281,32 @@ export async function mintNext(activeAddr,metadataCidOrPath,expectedAccount) {
   if(price!==parseEther(s.mintPrice)||(!local&&price!==parseEther("0.012"))) throw new Error("Mint price changed");
   if(!local){
     if(!s.mintMetadataReady)throw new Error("Mainnet mint metadata not verified");
-    await verifyUmbralMintContext((method,params)=>window.ethereum.request({method,params}),activeAddr);
+    await verifyUmbralMintContext((method,params)=>session.request({method,params}),activeAddr);
   }
-  await assertWriteContext(activeAddr,expectedAccount);
+  await assertWriteContext(activeAddr,expectedAccount,session);
   const receipt=await (await c.mintFragment(metadataCidOrPath,{value:price})).wait();
   const event=receiptEvent(receipt,c,"Transfer",p=>p.from==="0x0000000000000000000000000000000000000000"&&p.to.toLowerCase()===expectedAccount.toLowerCase());
   return {receipt,tokenId:event?.tokenId.toString()??null};
 }
 export async function burn(activeAddr,tokenId,expectedAccount) {
+ const session=requireWallet();
   const id=normalizeTokenId(tokenId), s=await getStats(activeAddr), c=await getWriteContract(activeAddr,expectedAccount);
   if((await c.ownerOf(id)).toLowerCase()!==expectedAccount.toLowerCase()) throw new Error("Not current token owner");
   if(await c.BURN_REFUND()!==parseEther(s.burnRefund)) throw new Error("Refund changed");
-  await assertWriteContext(activeAddr,expectedAccount);
+  await assertWriteContext(activeAddr,expectedAccount,session);
   const receipt=await (await c.burn(id)).wait();
   const event=receiptEvent(receipt,c,"FragmentBurned",p=>p.owner.toLowerCase()===expectedAccount.toLowerCase()&&p.tokenId===id);
   return {receipt,refundEth:event?formatEther(event.refund):null};
 }
 async function checkedWithdrawal(activeAddr,expectedAccount,amountEth=null) {
+ const session=requireWallet();
   const s=await getStats(activeAddr);
   if(s.owner.toLowerCase()!==expectedAccount?.toLowerCase()) throw new Error("Not contract owner");
   const c=await getWriteContract(activeAddr,expectedAccount), available=await c.surplus();
   const amount=amountEth===null?parseEther(s.withdrawableEth):parseEther(String(amountEth));
   if(amount<=0n||amount>available||amount>parseEther(s.withdrawableEth)) throw new Error("Invalid or changed surplus");
   if((await c.owner()).toLowerCase()!==expectedAccount.toLowerCase()) throw new Error("Contract owner changed");
-  await assertWriteContext(activeAddr,expectedAccount);
+  await assertWriteContext(activeAddr,expectedAccount,session);
   return await (await c.withdrawSurplus(expectedAccount,amount)).wait();
 }
 export async function withdrawAllSurplus(activeAddr,expectedAccount) {return checkedWithdrawal(activeAddr,expectedAccount);}
@@ -318,19 +314,21 @@ export async function withdrawSurplus(activeAddr,amountEth,expectedAccount) {ret
 
 // ---------- MetaMask: watch asset ----------
 export async function inspectOwnedNFT(activeAddr,tokenId,expectedAccount){
+ const session=requireWallet();
  const id=normalizeTokenId(tokenId),c=await getReadContract(activeAddr);
- await assertWriteContext(activeAddr,expectedAccount);
+ await assertWriteContext(activeAddr,expectedAccount,session);
  const blockTag=await c.runner.getBlockNumber();
  const [owner,uri]=await Promise.all([c.ownerOf(id,{blockTag}),c.tokenURI(id,{blockTag})]);
  if(owner.toLowerCase()!==expectedAccount.toLowerCase())throw Error("NFT not owned by selected wallet");
- await assertWriteContext(activeAddr,expectedAccount);
+ await assertWriteContext(activeAddr,expectedAccount,session);
  return {uri,owner,blockTag};
 }
 export async function addToMetamask(activeAddr,tokenId,expectedAccount) {
+ const session=requireWallet();
  await inspectOwnedNFT(activeAddr,tokenId,expectedAccount);
  const id=normalizeTokenId(tokenId);
- await assertWriteContext(activeAddr,expectedAccount);
- return await window.ethereum.request({method:"wallet_watchAsset",params:{type:"ERC721",options:{address:activeAddr,tokenId:id.toString()}}});
+ await assertWriteContext(activeAddr,expectedAccount,session);
+ return await session.request({method:"wallet_watchAsset",params:{type:"ERC721",options:{address:activeAddr,tokenId:id.toString()}}});
 }
 
 // ---------- Export env visible ----------
