@@ -165,6 +165,7 @@ export default function App() {
 
   const [videoUrl, setVideoUrl] = useState("");
   const [stats, setStats] = useState(null);
+  const [refreshEpoch,setRefreshEpoch]=useState(0);
   const [loadingStats, setLoadingStats] = useState(false);
   const [statsError, setStatsError] = useState("");
 
@@ -236,14 +237,11 @@ export default function App() {
     }
     tick();const timer=setInterval(tick,15000);
     return()=>{alive=false;clearInterval(timer);};
-  },[activeContract,account,chainId,networkMatches]);
+  },[activeContract,account,chainId,networkMatches,refreshEpoch]);
   const derived=deriveNumbers(currentStats);
   const nextMintNumber=currentStats?currentStats.mintedHistoric+1:"—";
-  async function refreshAfterTransaction(){
-    // Never treat a confirmed receipt as failed because a subsequent refresh failed.
-    setStats(null);
-    try{const s=await getStats(activeContract);setStats(s);setStatsError("");}
-    catch(e){setStatsError(e?.message||"Refresh failed; transaction status is separate");}
+  function refreshAfterTransaction(){
+    setStats(null);setOwned([]);setRefreshEpoch(v=>v+1);
   }
 
   const handleConnect = async () => {
