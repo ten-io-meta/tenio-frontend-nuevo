@@ -273,3 +273,49 @@ body{overflow-y:auto;overflow-x:hidden}
  .umbral-app .header,.archive-nav{position:static}
  .umbral-app #mint,.umbral-app #channel{scroll-margin-top:12px}
 }
+
+/* Pass 2: cinematic composition, original media, no synthetic artwork. */
+.umbral-portal{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.76fr);grid-template-areas:"title art" "story art";gap:12px clamp(24px,6vw,90px);align-items:center;max-width:1200px;margin:0 auto;padding:clamp(28px,5vw,72px) 0 clamp(32px,6vw,80px);isolation:isolate}
+.umbral-portal::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 68% 40%,#20394460,transparent 68%)}
+.portal-title{grid-area:title;align-self:end;min-width:0}
+.portal-title h1{font-size:clamp(54px,8.7vw,128px);line-height:.94;letter-spacing:-.065em;margin:12px 0;font-weight:300;color:#edf3ff}
+.portal-subtitle{font-size:clamp(18px,2.8vw,34px);font-weight:400;letter-spacing:.03em;color:#b6c8d9;margin:12px 0}
+.umbral-app .portal-art{grid-area:art;position:relative;top:auto;display:block;background:transparent;border:0;padding:0;min-width:0}
+.portal-art .art-frame{max-width:440px;margin:0 auto;aspect-ratio:9/16;max-height:min(70dvh,680px);border:1px solid #36505d;border-radius:6px;box-shadow:0 0 55px #85d6d31a;background:#060a10}
+.umbral-app .portal-art :is(.video,.art-poster){width:100%;height:100%;max-height:none;object-fit:contain}
+.portal-art .artwork-status,.portal-art .artwork-links,.portal-caption{max-width:440px;margin-inline:auto}
+.portal-caption,.portal-free{font-size:12px;color:#a6b6cc}
+.portal-story{grid-area:story;align-self:start;min-width:0;max-width:56ch}
+.portal-story>p:not(.portal-line){color:#a6b6cc}
+.portal-line{font-size:clamp(26px,4vw,48px);font-weight:350;line-height:1.16;letter-spacing:-.04em;margin:12px 0 20px}
+.portal-cta{display:flex;justify-content:space-between;align-items:center;min-height:52px;max-width:360px;margin:22px 0 12px}
+.portal-links{display:flex;flex-wrap:wrap;gap:4px 20px}
+.portal-links a,.portal-free a{display:inline-flex;align-items:center;min-height:44px}
+.umbral-app .portal-content{display:block;max-width:1000px;margin:0 auto}
+.portal-content .right{gap:clamp(24px,5vw,60px)}
+.portal-content :is(.mint-panel,.holdings-panel,.collection-panel){border-radius:0;border-width:1px 0 0;background:transparent;padding:clamp(20px,4vw,38px) 0}
+.portal-content :is(.mint-panel,.holdings-panel,.collection-panel)>h2,.portal-content .panel-heading h2{font-size:clamp(28px,4vw,44px);font-weight:450;letter-spacing:-.045em}
+.channel-intro{color:var(--u-muted)}
+.portal-content .owned ul{display:grid;gap:16px}
+.portal-content .owned li.owned-artwork{margin:0;background:linear-gradient(140deg,#162534,#0a111a 65%);border-radius:10px;padding:clamp(12px,3vw,24px)}
+.portal-content .owned-art-number{font-size:clamp(36px,6vw,58px);font-weight:350;letter-spacing:-.045em}
+.portal-content .burn-panel{background:#22191640;border:1px solid #584237;border-radius:10px;padding:18px}
+.mint-receipt .tenio-dialog-card{background:radial-gradient(ellipse at 25% 10%,#28474c88,transparent 55%),#0d1521}
+.receipt-seal{display:flex;gap:14px;align-items:center;border-top:1px solid #48676f;border-bottom:1px solid #48676f;padding:12px 0;margin:12px 0 20px;color:#b8d4d7;font-size:12px;letter-spacing:.12em}
+.receipt-seal-symbol{font-size:25px;letter-spacing:.15em;color:#93eadc;font-weight:300}
+.mint-receipt .receipt-title{font-weight:350;font-size:clamp(28px,5vw,54px)}
+.mint-receipt .receipt-number{font-weight:350}
+.mint-receipt .receipt-channel{width:100%}
+@media(max-width:760px){
+ .umbral-portal{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "art" "story";gap:14px;padding:20px 0 34px}
+ .portal-title{text-align:center}
+ .portal-title h1{font-size:clamp(53px,16vw,96px);margin:8px 0}
+ .portal-subtitle{margin:8px 0;font-size:18px}
+ .portal-art .art-frame{max-height:min(61dvh,560px)}
+ .portal-caption{padding:0 4px;margin-top:8px;line-height:1.5}
+ .portal-line{font-size:clamp(28px,8vw,43px)}
+ .portal-cta{max-width:none}
+ .portal-content .right{gap:20px}
+ .portal-content .owned-art-media video{max-height:min(62dvh,440px)}
+}
+@media(prefers-reduced-motion:reduce){.umbral-portal *,.mint-receipt *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -63,6 +63,16 @@ try{
  }.toString()+')('+JSON.stringify({account,address})+');'});
  await call('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
  await go('/?localEvm=1');await wait('!!document.querySelector(".app") && !!window.__localWallet','local browser');
+ // Mobile presentation checks in real Chromium, before connecting or sending anything.
+ for(const width of [320,360,390,430,768]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+  const layout=await evaluate('(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {viewport:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,art:r(".portal-art").top,mint:r("#mint").top,channel:r("#channel").top,collection:r(".collection-panel").top,cta:r(".portal-cta").height};})()');
+  assert(layout.overflow<=1,'mobile overflow '+width+' '+JSON.stringify(layout));
+  assert(layout.art<layout.mint&&layout.mint<layout.channel&&layout.channel<layout.collection,'mobile narrative order '+width);
+  assert(layout.cta>=44,'touch target '+width);
+  console.log('TENIO_MOBILE_LAYOUT '+JSON.stringify({width,...layout}));
+ }
+ await call('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
  const button=(re)=>'Array.from(document.querySelectorAll("button")).find(b=>'+re+'.test(b.textContent.trim()))';
  const click=async re=>{const q=button(re);await wait('!!('+q+')&&!('+q+').disabled','enabled '+re);await evaluate(q+'.click()');};
  const input=async (sel,value)=>evaluate('(()=>{const e=document.querySelector('+JSON.stringify(sel)+');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(value)+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
@@ -73,6 +83,12 @@ try{
  await wait(bodyHas('Simulación completada.'),'mint modal');
  await wait('!!document.querySelector("dialog[open] .receipt-number") && document.querySelector(".receipt-number").textContent==="#0001"','exact receipt token');
  await wait(bodyHas('Propiedad comprobada · metadata no disponible'),'unsupported metadata fail closed');
+ await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const mobileReceipt=await evaluate('(()=>{const d=document.querySelector("dialog[open]");const r=d.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight};})()');
+ assert(mobileReceipt.left>=-1&&mobileReceipt.right<=mobileReceipt.width+1&&mobileReceipt.top>=-1&&mobileReceipt.bottom<=mobileReceipt.height+1,'mobile receipt bounds');
+ await wait('!!document.querySelector("dialog[open] .receipt-channel")','verified ownership channel action');
+ console.log('TENIO_MOBILE_RECEIPT '+JSON.stringify(mobileReceipt));
+ await call('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
  // The collector card has the same label; exercise the receipt action, not the card.
  const receiptImport='Array.from(document.querySelectorAll("dialog[open] button")).find(b=>/Añadir a mi cartera|Add to my wallet/.test(b.textContent.trim()))';
  await wait('!!('+receiptImport+')&&!('+receiptImport+').disabled','receipt import button enabled');
