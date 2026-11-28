@@ -60,7 +60,7 @@ export default function FragmentPage() {
         </p>
 
         <h1>{item.title}</h1>
-        <p>{description}</p>
+        <p>{description}</p><p className="archive-distinction">{lang==="es"?"Registro del Vault: los clips utilizan partes de canciones. Este registro no es el fragmento completo de la saga ni acredita el vídeo que se asocia a un NFT de colección.":"Vault record: clips use portions of songs. This record is not the complete work or evidence of the video associated with a collection NFT."}</p>
       </header>
 
       <section style={{ maxWidth: "980px", margin: "0 auto" }}>
@@ -90,7 +90,7 @@ export default function FragmentPage() {
             lineHeight: "1.7",
           }}
         >
-          <h2 style={{ marginTop: 0 }}>Fragment Metadata</h2>
+          <h2 style={{ marginTop: 0 }}>{lang==="es"?"Ficha del clip":"Clip metadata"}</h2>
 
           <p>
             <b>Title:</b> {item.title}
@@ -105,7 +105,7 @@ export default function FragmentPage() {
             <br />
             <b>Season:</b> {item.season || "S01"}
             <br />
-            <b>Fragment:</b> {item.fragment}
+            <b>{lang==="es"?"Código del arco:":"Arc code:"}</b> {item.fragment}
             <br />
             <b>Archive:</b> TEN.IO Fragment Vault
           </p>
@@ -119,7 +119,7 @@ export default function FragmentPage() {
           </p>
 
           <p>
-            <b>Canonical fragment URL:</b>
+            <b>{lang==="es"?"Enlace del registro:":"Record URL:"}</b>
             <br />
             <a href={fragmentPath} style={{ color: "white" }}>
               {fragmentUrl}
@@ -219,20 +219,20 @@ export default function FragmentPage() {
           <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
             {previous && (
               <a className="vaultButton" href={`/#/fragment/${previous.id}-${slugify(previous.title)}`}>
-                Previous Fragment
+                {lang==="es"?"Clip anterior":"Previous clip"}
               </a>
             )}
 
             {next && (
               <a className="vaultButton" href={`/#/fragment/${next.id}-${slugify(next.title)}`}>
-                Next Fragment
+                {lang==="es"?"Clip siguiente":"Next clip"}
               </a>
             )}
           </div>
 
           {sameSong.length > 0 && (
             <>
-              <h3>Related fragments from {item.arcTitle || songName}</h3>
+              <h3>{lang==="es"?"Otros clips de":"Other clips from"} {item.arcTitle || songName}</h3>
 
               <div style={{ display: "grid", gap: "10px" }}>
                 {sameSong.map((f) => (

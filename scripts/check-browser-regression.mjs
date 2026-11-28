@@ -59,6 +59,7 @@ try{
 
   await go('/#/vault');await wait('!!document.querySelector(".vault-card")','vault renders');
   assert.equal(await evaluate('document.querySelectorAll(".vault-card").length<=12'),true,'bounded archive page');
+  assert.equal(await evaluate('document.querySelector(".archive-distinction").textContent.includes("101")'),true,'complete works distinguished from archive records');
   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'vault overflow');
   await evaluate('(()=>{const e=document.querySelector("input[type=search]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"Crack in the Silence");e.dispatchEvent(new Event("input",{bubbles:true}));})()');
   await wait('Array.from(document.querySelectorAll(".vault-card h2")).every(x=>x.textContent.includes("Crack in the Silence")) && !!document.querySelector(".vault-card")','archive search');

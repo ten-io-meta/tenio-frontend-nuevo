@@ -38,7 +38,7 @@ for(const lang of ['es','en']){
   const cards=[
    ['music',es?'01 / Arte y sonido':'01 / Art & sound',es?'Escucha TEN.IO':'Listen to TEN.IO',es?'Música, narrativa y canales audiovisuales.':'Music, storytelling and audiovisual channels.'],
    ['umbral',es?'02 / Capítulo cero':'02 / Chapter zero','UMBRAL',es?'La colección de entrada y su funcionamiento.':'The introductory collection and how it works.'],
-   ['catalog',es?'03 / Archivo':'03 / Archive',es?'Explora la saga':'Explore the saga',es?'Arcos narrativos y fragmentos documentados.':'Documented narrative arcs and fragments.'],
+   ['catalog',es?'03 / Archivo':'03 / Archive',es?'Explora la saga':'Explore the saga',es?'Arcos narrativos y clips documentados.':'Documented narrative arcs and clips.'],
    ['standards',es?'04 / Ethereum':'04 / Ethereum','ERC-8060 · ERC-8098',es?'Propuestas, interfaces y alcance técnico.':'Proposals, interfaces and technical scope.'],
    ['oecl',es?'05 / Laboratorio':'05 / Laboratory','OECL',es?'Investigación experimental de estándares.':'Experimental research on standards.'],
    ['history',es?'06 / Origen':'06 / Origins',es?'Historia y fuentes':'History & sources',es?'Cronología, transacciones y documentación.':'Chronology, transactions and documentation.']

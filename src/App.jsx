@@ -379,14 +379,14 @@ export default function App() {
         <div className="umbral-intro">
           <div><p className="eyebrow">{es?"Capítulo 00 · Colección introductoria":"Chapter 00 · Introductory collection"}</p>
           <h1>UMBRAL <span>{es?"El capítulo de entrada":"The threshold"}</span></h1>
-          <p>{es?"Una colección de arte audiovisual con un máximo histórico de 1.000 NFT. Cada emisión abre un fragmento de la historia; cada quema retira ese identificador para siempre.":"An audiovisual art collection with a lifetime cap of 1,000 NFTs. Each mint opens a fragment of the story; each burn permanently retires that identifier."}</p>
+          <p>{es?"Una colección de arte audiovisual con un máximo histórico de 1.000 NFT. Son unidades de una colección, no 1.000 obras completas. Cada quema retira su identificador para siempre.":"An audiovisual art collection with a lifetime cap of 1,000 NFTs. These are collection units, not 1,000 complete works. Each burn permanently retires its identifier."}</p>
           <div className="row"><a className="umbral-primary" href="#mint">{es?"Participar en UMBRAL":"Participate in UMBRAL"}</a><a className="umbral-link" href={doc+"umbral.html"}>{es?"Entender la colección":"Understand the collection"} →</a></div></div>
           <div className="chapter-mark" aria-hidden="true">00<span> / TEN.IO</span></div>
         </div>
         <div className="grid">
           <section className="left" aria-label={es?"Obra audiovisual":"Audiovisual work"}>
             <div className="art-frame">{videoUrl?<video className="video" src={videoUrl} poster="/og-tenio.jpg" playsInline loop controls preload="none"/>:<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>}</div>
-            <div className="art-caption"><p className="eyebrow">TEN.IO / F00</p><h2>{es?"Entre el 1 y el 0":"Between one and zero"}</h2><p>{es?"Explora la obra. No necesitas una cartera para escuchar la música ni recorrer el archivo.":"Explore the artwork. You do not need a wallet to listen to music or browse the archive."}</p>
+            <div className="art-caption"><p className="note">{es?"Muestra audiovisual pública; no identifica necesariamente el vídeo íntegro asociado a un NFT.":"Public audiovisual sample; not necessarily the full-length video associated with an NFT."}</p><p className="eyebrow">TEN.IO / F00</p><h2>{es?"Entre el 1 y el 0":"Between one and zero"}</h2><p>{es?"Explora la obra. No necesitas una cartera para escuchar la música ni recorrer el archivo.":"Explore the artwork. You do not need a wallet to listen to music or browse the archive."}</p>
               <div className="row"><a className="umbral-link" href="/#/vault">{es?"Entrar en el Vault":"Enter the Vault"} →</a><a className="umbral-link" href="/#/music">{es?"Escuchar música":"Listen to music"} →</a></div>
             </div>
           </section>
@@ -407,7 +407,7 @@ export default function App() {
               <p className="note">{es?"La escasez por sí sola no garantiza demanda, precio ni rentabilidad.":"Scarcity alone does not guarantee demand, price or returns."}</p>
             </section>
             <section className="mint-panel" id="mint">
-              <div className="panel-heading"><div><p className="eyebrow">{es?"Participa · Capítulo 00":"Participate · Chapter 00"}</p><h2>{es?"Adquiere un fragmento":"Acquire a fragment"}</h2></div></div>
+              <div className="panel-heading"><div><p className="eyebrow">{es?"Participa · Capítulo 00":"Participate · Chapter 00"}</p><h2>{es?"Adquiere un NFT de UMBRAL":"Acquire an UMBRAL NFT"}</h2></div></div>
               <p>{es?"Los importes siguientes corresponden a UMBRAL, no a las futuras colecciones.":"These amounts apply to UMBRAL, not future collections."}</p>
               <p className="data-source">{currentStats?(es?"Importes de la red verificada: ":"Amounts from the verified network: ")+shownNetwork:(es?"Importes de referencia de UMBRAL en Mainnet; verifica la red antes de operar.":"Mainnet UMBRAL reference amounts; verify the network before transacting.")}</p>
               <div className="price-grid"><div><span>{es?"Precio de emisión (mint)":"Mint price"}</span><strong>{displayStats.mintPrice} <small>ETH</small></strong><p>{es?"+ comisión de red (gas)":"+ network gas fee"}</p></div><div><span>{es?"ETH recuperable al quemar":"ETH redeemable on burn"}</span><strong>{displayStats.burnRefund} <small>ETH</small></strong><p>{es?"Si la quema se ejecuta correctamente; el gas se paga aparte.":"On successful burn; gas is paid separately."}</p></div></div>
