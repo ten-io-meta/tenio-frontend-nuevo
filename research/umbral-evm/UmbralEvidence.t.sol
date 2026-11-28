@@ -99,8 +99,9 @@ contract UmbralEvidenceTest {
     }
     function testRejectExcessAndUnauthorizedWithdrawal() public {
         mint(ALICE);
+        uint256 excess=token.surplus()+1;
         vm.expectRevert(UmbralFragmentV2.InsufficientSurplus.selector);
-        token.withdrawSurplus(payable(address(this)),token.surplus()+1);
+        token.withdrawSurplus(payable(address(this)),excess);
         vm.prank(BOB);vm.expectRevert();token.withdrawAllSurplus(payable(BOB));
         eq(address(token).balance,PRICE);checkReserve();
     }
