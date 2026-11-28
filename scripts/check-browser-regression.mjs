@@ -107,10 +107,12 @@ try{
    throw Object.assign(Error('blocked mock method'),{code:4200});
   }};
  }.toString()+')();'});
- await go('/?walletMock=1');await wait('!!document.querySelector(".app") && !!window.__tenioMock','mock app');
+ await go('/?walletMock=1');await wait('!!window.__tenioMock && !!document.querySelector(".connect-button:not(:disabled)")','mock wallet discovered');
+ assert.equal(await evaluate('window.__tenioMock.calls.length'),0,'no RPC before explicit connection');
  const connect='Array.from(document.querySelectorAll("button")).find(b=>/Conectar wallet|Connect wallet/.test(b.textContent))';
  await evaluate(connect+'.click()');await wait('window.__tenioMock.calls.includes("eth_requestAccounts")','wallet rejected');
  assert.equal(await evaluate('document.querySelector(".connection").innerText.includes("No conectado") || document.querySelector(".connection").innerText.includes("Not connected")'),true);
+ await wait('!!document.querySelector(".connect-button:not(:disabled)") && !!document.querySelector(".wallet-panel .warn[role=status]")','rejection settled');
  await evaluate('window.__tenioMock.allowConnection();'+connect+'.click()');
  await wait('document.querySelector(".connection").innerText.includes("0000000000000000000000000000000000001234")','mock connection');
  assert.equal(await evaluate('window.__tenioMock.calls.some(x=>/sendTransaction|sign|sendRawTransaction/i.test(x))'),false);
@@ -130,7 +132,7 @@ try{
      if(name==='Rabby')window.ethereum=provider;
    }
  }.toString()+')();'});
- await go('/?multi=1');await wait('!!document.querySelector(".connect-button")','multi wallet ready');
+ await go('/?multi=1');await wait('!!document.querySelector(".connect-button:not(:disabled)")','multi wallet ready');
  assert.equal(await evaluate('window.__multiCalls.MetaMask.length+window.__multiCalls.Rabby.length'),0,'no automatic wallet request');
  await evaluate('document.querySelector(".connect-button").click()');
  await wait('!!document.querySelector(".wallet-choices")','explicit wallet chooser');
@@ -141,7 +143,7 @@ try{
  await wait('document.querySelector(".connection").textContent.includes("0000000000000000000000000000000000005678")','MetaMask explicitly selected');
  assert.equal(await evaluate('window.__multiCalls.Rabby.length'),0,'Rabby not contacted');
  await evaluate('document.querySelector(".disconnect-button").click()');
- await wait('!!document.querySelector(".connect-button")','multi disconnect');
+ await wait('!!document.querySelector(".connect-button:not(:disabled)")','multi disconnect');
  await evaluate('document.querySelector(".connect-button").click()');
  await wait('!!document.querySelector(".wallet-choices")','choose again');
  await evaluate('Array.from(document.querySelectorAll(".wallet-choices button")).find(b=>b.textContent==="Rabby").click()');
@@ -153,7 +155,7 @@ try{
    const provider={on(){},removeListener(){},async request({method}){calls.push(method);if(method==='eth_accounts'||method==='eth_requestAccounts')return ['0x0000000000000000000000000000000000004321'];if(method==='eth_chainId')return '0xaa36a7';if(method==='wallet_switchEthereumChain')throw Object.assign(Error('user declined'),{code:4001});throw Error('unexpected call');}};
    window.addEventListener('eip6963:requestProvider',()=>window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{info:{name:'RejectSwitch',uuid:'reject',rdns:'reject'},provider}})));
  }.toString()+')();'});
- await go('/?rejectSwitch=1');await wait('!!document.querySelector(".connect-button")','switch rejection ready');
+ await go('/?rejectSwitch=1');await wait('!!document.querySelector(".connect-button:not(:disabled)")','switch rejection ready');
  await evaluate('document.querySelector(".connect-button").click()');await wait('!!document.querySelector(".other-wallets")','other wallets available');
  await evaluate('document.querySelector(".other-wallets").open=true;Array.from(document.querySelectorAll(".other-wallets button")).find(b=>b.textContent==="RejectSwitch").click()');
  await wait('document.querySelector(".connection").textContent.includes("0000000000000000000000000000000000004321")','rejected switch account');
