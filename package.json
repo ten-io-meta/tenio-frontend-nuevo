@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run check:discovery && vite build && node scripts/build-discovery-layout.mjs",
+    "build": "npm run check:discovery && vite build && node scripts/build-discovery-layout.mjs && node scripts/build-ens-discovery.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "check:discovery": "node scripts/check-discovery.mjs"

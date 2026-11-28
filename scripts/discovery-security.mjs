@@ -1,6 +1,6 @@
 // A deliberately narrow static-document contract. CSP is the browser enforcement layer.
 import assert from 'node:assert/strict';
-const allowedHosts = new Set(['app.ens.domains','doi.org','etherscan.io','github.com','music.apple.com','open.spotify.com','ten-io-fragments.vercel.app','tiktok.com','youtube.com']);
+const allowedHosts = new Set(['app.ens.domains','tenio.eth.limo','eips.ethereum.org','ethglobal.com','doi.org','etherscan.io','github.com','music.apple.com','open.spotify.com','ten-io-fragments.vercel.app','tiktok.com','youtube.com']);
 export function checkStaticDocument(html, label = 'document') {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   assert.equal(scripts.length, 1, label+' must have exactly one JSON-LD script');
