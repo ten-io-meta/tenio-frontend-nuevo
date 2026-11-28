@@ -107,10 +107,12 @@ const T = {
   },
 };
 
-// Exact original media referenced by 0.json, opened by the author in Firefox.
-const originalUmbralMedia="bafybeig4e4w6zujs7p3oy76r2lkebmkdau3brj25slsurbrlhas4fugqsu";
-const heroHosts=["aquamarine-impossible-yak-800.mypinata.cloud","ipfs.io","gateway.pinata.cloud"];
-const heroSource=(index,file)=>"https://"+heroHosts[index]+"/ipfs/"+originalUmbralMedia+"/"+file;
+// Restore the public artwork locator used by production; NFT metadata is independent.
+const defaultHeroPath="bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/umbral.mp4";
+const configuredHeroPath=(import.meta.env.VITE_UMBRAL_VIDEO_IPFS || "").trim().replace(/^ipfs:\/\//,"");
+const heroPath=/^b[a-z2-7]+\/umbral\.mp4$/.test(configuredHeroPath)?configuredHeroPath:defaultHeroPath;
+const heroHosts=["ipfs.io","aquamarine-impossible-yak-800.mypinata.cloud","gateway.pinata.cloud"];
+const heroSource=(index)=>"https://"+heroHosts[index]+"/ipfs/"+heroPath;
 function UmbralArtwork({es}){
  const [attempt,setAttempt]=useState({index:0,cycle:0});
  const [loaded,setLoaded]=useState(false);
@@ -133,9 +135,9 @@ function UmbralArtwork({es}){
   return ()=>clearTimeout(timeout);
  },[loaded,index,cycle,exhausted]);
  return <div className="artwork-player">
-  <div className="art-frame">{exhausted?<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>:<video key={index+":"+cycle} className="video" src={heroSource(index,"umbral.mp4")} poster="/og-tenio.jpg" playsInline loop controls muted autoPlay={motion} preload="metadata" onLoadedMetadata={()=>setLoaded(true)} onCanPlay={()=>setLoaded(true)} onError={advance}/>}</div>
+  <div className="art-frame">{exhausted?<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>:<video key={index+":"+cycle} className="video" src={heroSource(index)} poster="/og-tenio.jpg" playsInline loop controls muted autoPlay={motion} preload="metadata" onLoadedMetadata={()=>setLoaded(true)} onCanPlay={()=>setLoaded(true)} onError={advance}/>}</div>
   <div className="artwork-status" role="status">{exhausted?(es?"No se pudo cargar el vídeo desde los gateways.":"Video unavailable from the gateways.") : loaded?(es?"Pieza original de UMBRAL · activa el sonido si lo deseas.":"Original UMBRAL artwork · enable sound if desired."):(es?"Cargando la pieza original…":"Loading the original artwork…")}</div>
-  <div className="artwork-links"><a className="umbral-link" href={heroSource(0,"umbral.mp4")} target="_blank" rel="noopener noreferrer">{es?"Abrir vídeo original ↗":"Open original video ↗"}</a>{exhausted&&<button type="button" onClick={()=>{setLoaded(false);setAttempt(old=>({index:0,cycle:old.cycle+1}));}}>{es?"Reintentar":"Retry"}</button>}</div>
+  <div className="artwork-links"><a className="umbral-link" href={heroSource(0)} target="_blank" rel="noopener noreferrer">{es?"Abrir vídeo original ↗":"Open original video ↗"}</a>{exhausted&&<button type="button" onClick={()=>{setLoaded(false);setAttempt(old=>({index:0,cycle:old.cycle+1}));}}>{es?"Reintentar":"Retry"}</button>}</div>
  </div>;
 }
 
