@@ -173,7 +173,7 @@ export default function App() {
   const tr = T[lang] || T.es;
   const es=lang!=="en";
   useEffect(()=>{document.documentElement.lang=es?"es":"en";try{localStorage.setItem("lang",es?"es":"en");}catch{}},[es]);
-  useEffect(()=>{if(location.hash==="#mint")requestAnimationFrame(()=>document.getElementById("mint")?.scrollIntoView({block:"start"}));},[]);
+  useEffect(()=>{const id=location.hash==="#mint"?"mint":location.hash==="#channel"?"channel":null;if(id)requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"start"}));},[]);
 
   function changeLang(newLang) {
     setLang(newLang);
