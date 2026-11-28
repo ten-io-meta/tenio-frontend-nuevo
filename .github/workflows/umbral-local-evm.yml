@@ -30,7 +30,21 @@ jobs:
           root="$RUNNER_TEMP/umbral-evm"
           mkdir -p "$root/src" "$root/test"
           cp research/umbral-evm/UmbralEvidence.t.sol "$root/test/"
-          python -c 'from pathlib import Path; import sys; p=Path(sys.argv[1]); p.write_bytes(Path("contracts/UmbralFragmentV2_flat.sol").read_bytes().removeprefix(b"\xef\xbb\xbf"))' "$root/src/UmbralFragmentV2_flat.sol"
+          python - "$root/src/UmbralFragmentV2_flat.sol" <<'PY'
+          from pathlib import Path
+          import sys
+          raw=Path("contracts/UmbralFragmentV2_flat.sol").read_bytes()
+          if raw.startswith((b"\xff\xfe",b"\xfe\xff")):
+              encoding="utf-16"
+          elif raw.startswith(b"\xef\xbb\xbf"):
+              encoding="utf-8-sig"
+          else:
+              encoding="utf-8"
+          decoded=raw.decode(encoding,errors="strict")
+          assert "\x00" not in decoded and "\ufffd" not in decoded
+          Path(sys.argv[1]).write_bytes(decoded.encode("utf-8"))
+          print("Historical source encoding:",encoding,"; lossless UTF-8 compiler copy")
+          PY
           sha256sum contracts/UmbralFragmentV2_flat.sol "$root/src/UmbralFragmentV2_flat.sol"
           cp research/umbral-evm/foundry.toml "$root/"
           cd "$root"

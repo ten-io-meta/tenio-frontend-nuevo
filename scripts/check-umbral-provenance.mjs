@@ -41,9 +41,13 @@ const compiler=s>=0?[...trailer.subarray(s+6,s+9)].join('.'):null;
 const ipfs=i>=0?encodeBase58(trailer.subarray(i+7,i+41)):null;
 console.log('TENIO_BYTECODE_METADATA '+JSON.stringify({block:26510298,matchedRPCs:good.length,runtimeHash:expectedHash,compiler,ipfs,metadataLength:length,executableSha256:sha(code.subarray(0,code.length-length-2))}));
 const local=readFileSync('contracts/UmbralFragmentV2_flat.sol');
-const norm=Buffer.from(local.toString('utf8').replace(/^\uFEFF/,'').replace(/\r\n/g,'\n'));
+const encoding=local[0]===255&&local[1]===254?'utf-16le':local[0]===254&&local[1]===255?'utf-16be':'utf-8';
+const decoded=new TextDecoder(encoding,{fatal:true}).decode(local);
+const utf8=Buffer.from(decoded);
+const norm=Buffer.from(decoded.replace(/\r\n/g,'\n'));
+console.log('TENIO_LOCAL_SOURCE '+JSON.stringify({encoding,rawSha256:sha(local),utf8Sha256:sha(utf8),normalizedSha256:sha(norm)}));
 function inspectMetadata(m){
-  return {compiler:m?.compiler?.version??null,settings:m?.settings?{optimizer:m.settings.optimizer,evmVersion:m.settings.evmVersion,viaIR:m.settings.viaIR??false,compilationTarget:m.settings.compilationTarget,metadata:m.settings.metadata}:null,sourceCount:Object.keys(m?.sources||{}).length,localFlatExactHash:Object.values(m?.sources||{}).some(x=>x.keccak256===keccak256(local)),localFlatNormalizedHash:Object.values(m?.sources||{}).some(x=>x.keccak256===keccak256(norm))};
+  return {compiler:m?.compiler?.version??null,settings:m?.settings?{optimizer:m.settings.optimizer,evmVersion:m.settings.evmVersion,viaIR:m.settings.viaIR??false,compilationTarget:m.settings.compilationTarget,metadata:m.settings.metadata}:null,sourceCount:Object.keys(m?.sources||{}).length,localFlatExactHash:Object.values(m?.sources||{}).some(x=>x.keccak256===keccak256(local)),localFlatUtf8Hash:Object.values(m?.sources||{}).some(x=>x.keccak256===keccak256(utf8)),localFlatNormalizedHash:Object.values(m?.sources||{}).some(x=>x.keccak256===keccak256(norm))};
 }
 async function probe(label,url,fn){
  try{const r=await get(url);let value={status:r.status};if(r.body)value={...value,...fn(JSON.parse(r.body))};console.log('TENIO_SOURCE_PROBE '+JSON.stringify({label,...value}));}
