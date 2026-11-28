@@ -1,0 +1,31 @@
+name: Discovery release checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [discovery/public-knowledge-v1]
+permissions:
+  contents: read
+jobs:
+  browser-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: node --version && google-chrome --version
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node scripts/check-browser-regression.mjs
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Full dependency inventory (includes development dependencies)
+        if: always()
+        run: npm audit --audit-level=high
