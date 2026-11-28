@@ -1,0 +1,66 @@
+name: Isolated wallet provider dependency evaluation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/wallet-provider-evaluation.yml'
+      - 'docs/wallet-provider-evaluation.md'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - candidate: para-web
+            package: '@getpara/web-sdk'
+          - candidate: para-react
+            package: '@getpara/react-sdk'
+          - candidate: para-react-lite
+            package: '@getpara/react-sdk-lite'
+          - candidate: metamask-embedded
+            package: '@web3auth/modal'
+          - candidate: privy-core
+            package: '@privy-io/js-sdk-core'
+    env:
+      SDK: ${{ matrix.package }}
+    steps:
+      - name: Resolve and record candidate version
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wallet-eval"
+          cd "$RUNNER_TEMP/wallet-eval"
+          node --version > runtime.txt
+          npm --version >> runtime.txt
+          npm view "$SDK@latest" version --json --registry=https://registry.npmjs.org > version.json
+          node --input-type=module -e 'import fs from "node:fs"; const version=JSON.parse(fs.readFileSync("version.json","utf8")); if(typeof version!=="string"||!/^\d+\.\d+\.\d+$/.test(version)) throw Error("Expected stable exact version"); fs.writeFileSync("package.json",JSON.stringify({name:"tenio-wallet-evaluation",private:true,version:"0.0.0",dependencies:{[process.env.SDK]:version,react:"19.1.0","react-dom":"19.1.0"}},null,2));'
+          cat package.json
+      - name: Generate isolated lock without executing dependency scripts
+        working-directory: ${{ runner.temp }}/wallet-eval
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Verify reproducible installation without lifecycle scripts
+        working-directory: ${{ runner.temp }}/wallet-eval
+        run: npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+      - name: Audit full dependency graph
+        working-directory: ${{ runner.temp }}/wallet-eval
+        shell: bash
+        run: |
+          npm audit --audit-level=high --json --registry=https://registry.npmjs.org > audit.json || { status=$?; cat audit.json; exit "$status"; }
+          cat audit.json
+      - name: Preserve evaluation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wallet-evaluation-${{ matrix.candidate }}
+          path: |
+            ${{ runner.temp }}/wallet-eval/runtime.txt
+            ${{ runner.temp }}/wallet-eval/version.json
+            ${{ runner.temp }}/wallet-eval/package.json
+            ${{ runner.temp }}/wallet-eval/package-lock.json
+            ${{ runner.temp }}/wallet-eval/audit.json
+          if-no-files-found: warn
+          retention-days: 7
