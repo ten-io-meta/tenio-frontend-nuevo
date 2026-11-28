@@ -267,6 +267,7 @@ function receiptEvent(receipt,c,eventName,predicate) {
   return null;
 }
 export async function mintNext(activeAddr,metadataCidOrPath,expectedAccount) {
+  if(inferExpectedNetworkFromAddress(activeAddr)!=="sepolia")throw new Error("Mainnet mint paused pending verified metadata");
   const s=await getStats(activeAddr);
   if(s.availableToMint<=0) throw new Error("Collection exhausted");
   const c=await getWriteContract(activeAddr,expectedAccount), price=await c.MINT_PRICE();
