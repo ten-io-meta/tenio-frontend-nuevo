@@ -75,3 +75,26 @@ try{const res=await fetch('https://tenio.eth.limo/',{signal:AbortSignal.timeout(
 catch{gateway={unavailable:true};}
 console.log('TENIO_ENS_GATEWAY '+JSON.stringify(gateway));
 console.log('Read-only block-pinned snapshot: no signer, no transaction, no ENS mutation. Source correspondence and ENS content review remain independent release gates.');
+
+/* Public metadata evidence: no wallet accounts, no transactions, no private files. */
+const metadataResults=await Promise.allSettled(observed.slice(0,3).map(async ({url,value})=>{
+ const count=Number(value.live);if(count>1000)throw Error('Unexpected live supply');
+ const tokens=[];
+ for(let i=0;i<count;i++){
+  const id=await call(url,addr,abi,'tokenByIndex',[i],common);
+  const uri=await call(url,addr,abi,'tokenURI',[id],common);
+  tokens.push({id:String(id),uri});
+ }
+ return tokens.sort((a,b)=>Number(a.id)-Number(b.id));
+}));
+const readable=metadataResults.filter(x=>x.status==='fulfilled').map(x=>x.value);
+if(readable.length>=2&&readable.every(x=>JSON.stringify(x)===JSON.stringify(readable[0]))){
+ const tokens=readable[0];console.log('TENIO_TOKEN_URI_EVIDENCE '+JSON.stringify({block:String(BigInt(common)),providers:readable.length,tokens}));
+ const {readNftMetadata,ipfsMediaPath}=await import('../src/web3/nft-media.mjs');
+ for(const uri of [...new Set(tokens.map(t=>t.uri))]){
+  try{
+   const meta=await readNftMetadata(uri);
+   console.log('TENIO_TOKEN_MEDIA_EVIDENCE '+JSON.stringify({uri,...meta,verifiedDuration:false}));
+  }catch(e){console.log('TENIO_TOKEN_MEDIA_EVIDENCE '+JSON.stringify({uri,status:'INCONCLUSIVE',reason:e.message}));}
+ }
+}else console.log('TENIO_TOKEN_URI_EVIDENCE '+JSON.stringify({status:'INCONCLUSIVE',providers:readable.length}));

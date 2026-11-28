@@ -53,3 +53,10 @@ checkStaticDocument(sample,'positive control');
 const negatives=['<script>alert(1)</script>','<iframe src="/"></iframe>','<a href="javascript:alert(1)">bad</a>','<a href="//example.com">bad</a>','<img src="/a" onerror="alert(1)">','<form action="/"></form>','<meta http-equiv="refresh" content="0;url=/">','<base href="/">','<a href="https://example.com">bad</a>','<a href="https://github.com@evil.example/">bad</a>','<a href="https://github.com:444/">bad</a>','<a href="&#106;avascript:alert(1)">bad</a>'];
 for(const [i,payload] of negatives.entries())assert.throws(()=>checkStaticDocument(sample.replace('</body>',payload+'</body>'),'negative '+i),'unsafe fixture accepted '+i);
 console.log('Discovery security controls passed:',negatives.length,'negative fixtures; CSP and route scope; navigation source checks.');
+
+const {ipfsMediaPath,parseNftMedia}=await import('../src/web3/nft-media.mjs');
+const known='bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m';
+assert.equal(ipfsMediaPath('ipfs://'+known+'/umbral.png'),known+'/umbral.png');
+for(const uri of ['javascript:alert(1)','https://evil.example/ipfs/'+known,'ipfs://'+known+'/../a','ipfs://'+known+'/%2e%2e/a','https://ipfs.io@evil.example/ipfs/'+known,'https://ipfs.io/ipfs/'+known+'?x=1'])assert.equal(ipfsMediaPath(uri),null);
+assert.deepEqual(parseNftMedia({name:'UMBRAL',image:'ipfs://'+known+'/umbral.png',animation_url:'https://evil.example/video.mp4'}),{name:'UMBRAL',imagePath:known+'/umbral.png',videoPath:null});
+console.log('NFT media URL negative controls passed.');
