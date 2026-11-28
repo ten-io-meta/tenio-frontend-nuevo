@@ -363,3 +363,55 @@ body{overflow-y:auto;overflow-x:hidden}
  .portal-line{font-size:clamp(27px,7vw,42px)}
  .umbral-app #mint,.umbral-app #channel{scroll-margin-top:140px}
 }
+
+/* Pass 5: readable mineral palette and visible collection overview. */
+.umbral-app{--u-bg:#202225;--u-panel:#303338;--u-line:#777d84;--u-text:#f5f3ee;--u-muted:#d1d3d5;--u-signal:#f0ede5;font-size:17px;line-height:1.65}
+.umbral-app .header{background:#26292c}
+.umbral-app .app-nav a,.umbral-app .umbral-link{color:#eeeee9;font-size:15px;text-underline-offset:4px}
+.umbral-app .langSwitch{background:#303338}
+.portal-title h1{color:#f5f3ee}
+.portal-subtitle,.portal-story>p:not(.portal-line),.portal-caption,.portal-free,.artwork-status{color:#d1d3d5}
+.portal-story{max-width:65ch}
+.portal-line{font-size:clamp(28px,3.1vw,44px);color:#f5f3ee}
+.portal-caption,.portal-free,.artwork-status,.artwork-links a{font-size:14px}
+.umbral-portal::before{background:none}
+.portal-supply{background:#303338;border:1px solid #777d84;border-radius:8px;padding:16px;margin:12px 0;min-width:0}
+.portal-supply-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.portal-supply-heading a{color:#f5f3ee;text-underline-offset:3px;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+.portal-supply .eyebrow{margin:0;font-size:11px}
+.portal-cap{margin:3px 0 8px;line-height:1.2;color:#f5f3ee}
+.portal-cap strong{font-size:36px;font-weight:650;font-variant-numeric:tabular-nums}
+.portal-cap span{font-size:15px;color:#d1d3d5}
+.portal-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.portal-counts>div{min-width:0;border-top:1px solid #777d84;padding-top:8px}
+.portal-counts dt{font-size:13px;color:#d1d3d5;overflow-wrap:anywhere}
+.portal-counts dd{margin:2px 0 0;font-size:25px;font-weight:650;font-variant-numeric:tabular-nums;color:#f5f3ee}
+.portal-source{font-size:12px;color:#d1d3d5;margin:12px 0 0;overflow-wrap:anywhere}
+.umbral-app #collection{scroll-margin-top:145px}
+.portal-content :is(.mint-panel,.holdings-panel,.collection-panel){background:#292c30;border:1px solid #777d84;border-radius:8px;padding:clamp(16px,3vw,30px)}
+.umbral-app .note,.umbral-app .muted,.umbral-app .data-source,.metric p,.price-grid p,.owned-art-details{font-size:14px;color:#d1d3d5}
+.metric,.price-grid>div{background:#35393d;border-color:#777d84}
+.metric span,.price-grid span,.supply-head span,.supply-head p{color:#d1d3d5;font-size:14px}
+.umbral-app .price-grid strong,.umbral-app .metric strong{color:#f5f3ee}
+.umbral-app :is(button,input){font-size:15px;background:#35393d;color:#f5f3ee;border-color:#777d84}
+.umbral-app .mint-button:not(:disabled){background:#f0ede5;color:#202225}
+.umbral-app .mint-button:disabled{background:#41454a;color:#ddd}
+.umbral-app .owned li.owned-artwork,.mobile-wallet-help,.portal-content .burn-panel{background:#303338}
+.tenio-dialog,.mint-receipt .tenio-dialog-card{background:#292c30;color:#f5f3ee}
+.receipt-intro,.receipt-note,.receipt-state,.receipt-network,.receipt-duration,.receipt-wallet-status,.receipt-uri{color:#d1d3d5;font-size:14px}
+.receipt-secondary{background:#35393d;color:#f5f3ee;border-color:#777d84}
+@media(min-width:981px){
+ .umbral-portal{grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:10px clamp(24px,4vw,60px);padding:26px 0 44px;align-items:start}
+ .portal-title h1{font-size:clamp(64px,7vw,100px);margin:5px 0}
+ .portal-title{align-self:start}
+ .portal-line{margin:4px 0 12px}
+ .portal-cta{margin:14px 0 4px}
+ .portal-art .art-frame{max-height: min(68dvh,650px)}
+ .portal-content .right{gap:24px}
+ .umbral-app .portal-content{max-width:1200px}
+}
+@media(max-width:600px){
+ .portal-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .umbral-app .app-nav a{font-size:13px}
+ .portal-caption,.portal-free{font-size:13px}
+}

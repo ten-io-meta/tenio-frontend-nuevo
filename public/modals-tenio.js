@@ -81,7 +81,7 @@ function ghostBtn(text, onClick) {
   b.textContent = text;
   b.style.background = "rgba(0,0,0,0.4)";
   b.style.border = "1px solid rgba(255,255,255,0.2)";
-  b.style.color = "#fff";
+  b.style.color = "#f5f3ee";
   b.style.borderRadius = "8px";
   b.style.padding = "10px 16px";
   b.style.fontSize = "14px";

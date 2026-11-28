@@ -79,6 +79,9 @@ try{
   assert(layout.overflow<=1,'mobile overflow '+width+' '+JSON.stringify(layout));
   assert(layout.art<layout.mint&&layout.mint<layout.channel&&layout.channel<layout.collection,'mobile narrative order '+width);
   assert(layout.cta>=44,'touch target '+width);
+  assert.equal(await evaluate('document.querySelectorAll(".portal-counts dd").length'),4,'collection summary');
+  assert.equal(await evaluate('document.querySelector(".portal-cap strong").textContent===document.querySelector(".supply-head>span b").textContent'),true,'same lifetime cap');
+  assert.equal(await evaluate('document.querySelector(".portal-source").textContent.includes("26.510.298") || document.querySelector(".portal-source").textContent.includes("26,510,298")'),true,'historical source clearly labeled');
   console.log('TENIO_MOBILE_LAYOUT '+JSON.stringify({width,...layout}));
  }
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -113,6 +116,7 @@ try{
  await wait(bodyHas('Mintear fragmento #2'),'refreshed mint counter');
  await wait('!!document.querySelector(".owned-artwork") && document.querySelector(".owned-artwork").innerText.includes("#1") && document.querySelector(".owned-artwork video").getAttribute("src")==="/umbral-web.mp4"','collector artwork card');
  await click('/Ver mi NFT/');await wait('!!document.querySelector("dialog[open] .receipt-number")','owned NFT inspection');await click('/^Cerrar$|^Close$/');
+ await wait('Array.from(document.querySelectorAll(".portal-counts dd")).map(e=>e.textContent).slice(0,3).join(",")==="1,1,0"','live summary after mint');
  await wait('document.querySelector(".metric.live strong").textContent==="1" && document.querySelector(".metric.burned strong").textContent==="0" && document.querySelector(".snapshot-tag").innerText==="Sepolia"','verified live supply display');
 
  await input('input[placeholder="ID a quemar / ver"]','1');await click('/^Quemar$|^Burn$/');

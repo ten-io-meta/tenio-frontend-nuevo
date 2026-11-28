@@ -166,3 +166,5 @@ body {
 .archive-page .vault-info{background:linear-gradient(transparent,#08090a 25%)}
 .archive-nav .archive-mint{border-radius:4px}
 .archive-langs button[aria-pressed=true]{background:#26292c}
+
+.archive-page,.archive-nav{background:#202225;color:#f5f3ee}.archive-page .vault-header p,.archive-results,.archive-filter label{color:#d1d3d5}.archive-filter,.archive-page .vault-card{background:#303338;border-color:#777d84}.archive-page .archive-links a,.archive-nav a,.archive-page .back-link{color:#eeeee9}.archive-nav .archive-mint{color:#202225;background:#f0ede5}.archive-filter input,.archive-filter select{background:#35393d;color:#f5f3ee;border-color:#777d84}

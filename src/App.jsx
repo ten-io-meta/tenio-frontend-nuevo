@@ -173,7 +173,7 @@ export default function App() {
   const tr = T[lang] || T.es;
   const es=lang!=="en";
   useEffect(()=>{document.documentElement.lang=es?"es":"en";try{localStorage.setItem("lang",es?"es":"en");}catch{}},[es]);
-  useEffect(()=>{const id=location.hash==="#mint"?"mint":location.hash==="#channel"?"channel":null;if(id)requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"start"}));},[]);
+  useEffect(()=>{const id=location.hash==="#mint"?"mint":location.hash==="#channel"?"channel":location.hash==="#collection"?"collection":null;if(id)requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"start"}));},[]);
 
   function changeLang(newLang) {
     setLang(newLang);
@@ -442,6 +442,11 @@ export default function App() {
             <p>{es?"Una colección de arte audiovisual. Un máximo histórico de 1.000 NFT, no 1.000 obras completas. Cada quema retira su identificador para siempre.":"An audiovisual art collection. A lifetime cap of 1,000 NFTs, not 1,000 complete works. Each burn retires its identifier forever."}</p>
             <a className="umbral-primary portal-cta" href="#mint">{es?"Cruzar el UMBRAL":"Cross the Threshold"} <span aria-hidden="true">→</span></a>
             <div className="portal-links"><a className="umbral-link" href="#channel">{es?"Mi canal":"My channel"} →</a><a className="umbral-link" href="/#/vault">Vault →</a><a className="umbral-link" href="/#/music">{es?"Música":"Music"} →</a></div>
+            <aside className="portal-supply" aria-label={es?"Resumen de la colección":"Collection overview"}>
+              <div className="portal-supply-heading"><div><p className="eyebrow">{es?"EDICIÓN LIMITADA · UMBRAL":"LIMITED EDITION · UMBRAL"}</p><p className="portal-cap"><strong>{formatNum(derived.total)}</strong> <span>{es?"fragmentos como máximo":"lifetime NFT cap"}</span></p></div><a href="#collection">{es?"Ver colección":"View collection"} →</a></div>
+              <dl className="portal-counts">{[[es?"Emitidos":"Minted",derived.minted],[es?"Vivos":"Alive",derived.live],[es?"Quemados":"Burned",derived.burned],[es?"Sin emitir":"Unminted",derived.available]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{formatNum(value)}</dd></div>)}</dl>
+              <p className="portal-source">{currentStats?(es?"Lectura verificada · ":"Verified read · ")+shownNetwork+" · "+(es?"bloque ":"block ")+currentStats.blockTag:(es?"Referencia histórica · Mainnet · bloque 26.510.298 · no actualizada en tiempo real.":"Historical reference · Mainnet · block 26,510,298 · not live.")}</p>
+            </aside>
             <p className="portal-free">{es?"Explora libremente. No necesitas cartera para escuchar o recorrer el archivo.":"Explore freely. No wallet required to listen or browse the archive."} <a className="umbral-link" href={doc+"umbral.html"}>{es?"Entender la colección":"Understand the collection"} →</a></p>
           </div>
         </section>
@@ -499,7 +504,7 @@ export default function App() {
                 <p className="note">{es?"No se reutiliza el identificador. Confirma solo si deseas destruir el NFT.":"The identifier is never reused. Confirm only if you want to destroy the NFT."}</p>
               </div>
             </section>
-            <section className="collection-panel">
+            <section className="collection-panel" id="collection">
               <div className="panel-heading"><div><p className="eyebrow">{es?"03 / EL CICLO":"03 / THE CYCLE"}</p><h2>{es?"El ciclo de los fragmentos":"The fragment lifecycle"}</h2></div><span className={"snapshot-tag "+(currentStats?"verified":"")}>{shownNetwork}</span></div>
               <p className="data-source">{currentStats?(es?"Lectura verificada · bloque ":"Verified read · block ")+currentStats.blockTag:(es?"Referencia histórica de Mainnet · bloque 26.510.298 (no actualizada en tiempo real).":"Historical Mainnet reference · block 26,510,298 (not live).")}</p>
               <div className="supply-head"><div><strong>{formatNum(derived.minted)}</strong> <span>/ {formatNum(derived.total)}</span><p>{es?"Emitidos a lo largo de la historia":"Minted over the collection lifetime"}</p></div><span>{es?"Límite de emisión":"Lifetime mint cap"}<br/><b>{formatNum(derived.total)}</b></span></div>
