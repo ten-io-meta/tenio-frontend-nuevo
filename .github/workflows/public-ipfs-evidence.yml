@@ -1,0 +1,20 @@
+name: Public IPFS retrieval evidence
+on:
+  push:
+    branches: [discovery/public-knowledge-v1]
+    paths: ['scripts/check-public-ipfs.mjs', '.github/workflows/public-ipfs-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipfs-public-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node scripts/check-release-artifact.mjs
+      - run: node scripts/check-public-ipfs.mjs
