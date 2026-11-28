@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { JsonRpcProvider, ContractFactory, parseEther, Interface, keccak256 } from 'ethers';
 const rpc='http://127.0.0.1:8545';
-const provider=new JsonRpcProvider(rpc,11155111,{staticNetwork:true});
+const provider=new JsonRpcProvider(rpc,11155111,{staticNetwork:true,cacheTimeout:-1});
 const anvil=spawn(process.env.ANVIL_BIN||'anvil',['--host','127.0.0.1','--port','8545','--chain-id','11155111','--hardfork','prague','--silent'],{stdio:'ignore'});
 let server,chrome,ws;
 const base='http://127.0.0.1:4173';
@@ -98,10 +98,44 @@ try{
  assert.equal(await evaluate('window.__localWallet.sends.length'),4);
  // Separate local instance: demonstrate existing URI immutability and future base repair.
  const metaTest=await new ContractFactory(art.abi,art.evm.bytecode.object,signer).deploy('ipfs://old/',account);await metaTest.waitForDeployment();
- await (await metaTest.mintFragment('metadata.json',{value:parseEther('0.012')})).wait();
+ const mintValue=parseEther('0.012');
+ const firstMintTx=await metaTest.mintFragment('metadata.json',{value:mintValue});
+ const firstMintReceipt=await firstMintTx.wait();
  assert.equal(await metaTest.tokenURI(1),'ipfs://old/metadata.json');
  await (await metaTest.setBaseURI('ipfs://new/')).wait();
- await (await metaTest.mintFragment('metadata.json',{value:parseEther('0.012')})).wait();
+ // Only the isolated Anvil instance: check valid calldata and estimate against fresh state.
+ const metaAddress=await metaTest.getAddress();
+ const data=metaTest.interface.encodeFunctionData('mintFragment',['metadata.json']);
+ const rawMint={from:account,to:metaAddress,data,value:'0x'+mintValue.toString(16)};
+ await provider.send('eth_call',[rawMint,'latest']);
+ const freshEstimate=BigInt(await provider.send('eth_estimateGas',[rawMint,'latest']));
+ const previousFailedLimit=181090n;
+ // Reproduce the historical limit without committing any control state. A successful
+ // control is also informative; never presume the gas hypothesis is established.
+ const snapshot=await provider.send('evm_snapshot',[]);
+ let control={status:'not-run'};
+ try{
+  const hash=await provider.send('eth_sendTransaction',[{...rawMint,gas:'0x'+previousFailedLimit.toString(16)}]);
+  const receipt=await provider.send('eth_getTransactionReceipt',[hash]);
+  assert(receipt,'local control receipt missing');
+  control={status:receipt.status,gasUsed:BigInt(receipt.gasUsed).toString(),gasLimit:previousFailedLimit.toString(),hash};
+  if(receipt.status==='0x0'){
+   try{
+    const trace=await provider.send('debug_traceTransaction',[hash,{disableStorage:true,disableMemory:true,disableStack:true}]);
+    const last=trace.structLogs?.at(-1);
+    control.trace={failed:trace.failed,lastOp:last?.op,lastError:last?.error,returnValue:trace.returnValue};
+   }catch(e){control.traceUnavailable=e.shortMessage||e.message;}
+  }
+ }finally{assert.equal(await provider.send('evm_revert',[snapshot]),true,'restore local control snapshot');}
+ assert.equal(BigInt(await provider.send('eth_call',[{to:metaAddress,data:metaTest.interface.encodeFunctionData('mintedEver',[])},'latest'])),1n);
+ assert.equal(BigInt(await provider.send('eth_call',[{to:metaAddress,data:metaTest.interface.encodeFunctionData('requiredReserve',[])},'latest'])),parseEther('0.01'));
+ // Margin is restricted to this local experiment, not the production wallet path.
+ const gasLimit=(freshEstimate*125n+99n)/100n;
+ const hash=await provider.send('eth_sendTransaction',[{...rawMint,gas:'0x'+gasLimit.toString(16)}]);
+ const secondReceipt=await provider.send('eth_getTransactionReceipt',[hash]);
+ assert(secondReceipt,'second mint receipt missing');
+ console.log('TENIO_METADATA_GAS_DIAGNOSTIC '+JSON.stringify({firstGasLimit:firstMintTx.gasLimit.toString(),firstGasUsed:firstMintReceipt.gasUsed.toString(),freshEstimate:freshEstimate.toString(),control,secondGasLimit:gasLimit.toString(),secondGasUsed:BigInt(secondReceipt.gasUsed).toString(),secondStatus:secondReceipt.status,loopbackOnly:true}));
+ assert.equal(secondReceipt.status,'0x1','second mint with fresh estimate and local margin');
  assert.equal(await metaTest.tokenURI(1),'ipfs://old/metadata.json');
  assert.equal(await metaTest.tokenURI(2),'ipfs://new/metadata.json');
  assert.equal(await metaTest.requiredReserve(),parseEther('0.02'));
