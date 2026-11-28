@@ -9,7 +9,18 @@ const ensRegistry='0x00000000000c2e074ec69a0dfb2997ba6c7d2e1e';
 const registry=new Interface(['function resolver(bytes32) view returns(address)']);
 const resolver=new Interface(['function contenthash(bytes32) view returns(bytes)']);
 const allowed=new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_getBalance','eth_call']);
-const endpoints=['https://ethereum-rpc.publicnode.com','https://eth.llamarpc.com'];
+const endpoints=['https://ethereum-rpc.publicnode.com','https://eth.llamarpc.com','https://eth.drpc.org','https://ethereum.public.blockpi.network/v1/rpc/public','https://rpc.flashbots.net'];
+async function collect(urls,task,label){
+ const settled=await Promise.allSettled(urls.map(async url=>({url,value:await task(url)})));
+ const ok=[];
+ for(let i=0;i<settled.length;i++){
+  const x=settled[i],host=new URL(urls[i]).hostname;
+  if(x.status==='fulfilled')ok.push(x.value);
+  else console.log('RPC_UNAVAILABLE '+JSON.stringify({stage:label,host,reason:String(x.reason?.message||'unavailable').slice(0,200)}));
+ }
+ assert(ok.length>=2,label+': fewer than two independent RPC providers available');
+ return ok;
+}
 async function rpc(url,method,params=[]){
  if(!allowed.has(method))throw Error('Read-only RPC policy');
  const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(18000)});
@@ -20,8 +31,15 @@ async function rpc(url,method,params=[]){
 async function call(url,target,iface,fn,args,block){
  return iface.decodeFunctionResult(fn,await rpc(url,'eth_call',[{to:target,data:iface.encodeFunctionData(fn,args)},block]))[0];
 }
-const final=await Promise.all(endpoints.map(async url=>{assert.equal(await rpc(url,'eth_chainId'),'0x1');return rpc(url,'eth_getBlockByNumber',['finalized',false]);}));
-const common=final.reduce((a,b)=>BigInt(a.number)<BigInt(b.number)?a:b).number;
+const final=await collect(endpoints,async url=>{
+ assert.equal(await rpc(url,'eth_chainId'),'0x1','wrong chain');
+ const b=await rpc(url,'eth_getBlockByNumber',['finalized',false]);
+ assert(b.number&&b.hash,'missing finalized header');return b;
+},'finalized head');
+const newest=final.reduce((a,b)=>BigInt(a.value.number)>BigInt(b.value.number)?a:b);
+const eligible=final.filter(x=>BigInt(newest.value.number)-BigInt(x.value.number)<=128n);
+assert(eligible.length>=2,'fewer than two recent finalized heads');
+const common=eligible.reduce((a,b)=>BigInt(a.value.number)<BigInt(b.value.number)?a:b).value.number;
 const node=namehash('tenio.eth');
 async function snapshot(url){
  const block=await rpc(url,'eth_getBlockByNumber',[common,false]);
@@ -30,13 +48,24 @@ async function snapshot(url){
  ...['totalSupply','MINT_PRICE','BURN_REFUND','MAX_SUPPLY','requiredReserve','mintedEver'].map(fn=>call(url,addr,abi,fn,[],common)),
  rpc(url,'eth_getBalance',[addr,common]).then(BigInt),
  call(url,addr,abi,'owner',[],common),call(url,addr,abi,'supportsInterface',['0x88495fe7'],common)]);
- validateReserveSnapshot({live,price,refund,cap,reserve,balance,minted});
- const ensResolver=await call(url,ensRegistry,registry,'resolver',[node],common);
- let contenthash=null;
- if(ensResolver!=='0x0000000000000000000000000000000000000000'){try{contenthash=await call(url,ensResolver,resolver,'contenthash',[node],common);}catch{}}
- return {block:String(BigInt(common)),blockHash:block.hash,runtimeHash:keccak256(code),codeBytes:(code.length-2)/2,live:String(live),minted:String(minted),cap:String(cap),priceEth:formatEther(price),refundEth:formatEther(refund),reserveEth:formatEther(reserve),balanceEth:formatEther(balance),surplusEth:formatEther(balance-reserve),owner,strictERC8060,ensResolver,contenthash};
+ // Preserve numeric observations even if an invariant fails; validate after comparing providers.
+ let ensResolver=null,contenthash=null;
+ try{
+  ensResolver=await call(url,ensRegistry,registry,'resolver',[node],common);
+  if(ensResolver!=='0x0000000000000000000000000000000000000000')contenthash=await call(url,ensResolver,resolver,'contenthash',[node],common);
+ }catch(e){console.log('ENS_READ_UNAVAILABLE '+JSON.stringify({host:new URL(url).hostname,reason:String(e?.message||'unavailable').slice(0,160)}));}
+ return {block:String(BigInt(common)),blockHash:block.hash,runtimeHash:keccak256(code),codeBytes:(code.length-2)/2,live:String(live),minted:String(minted),cap:String(cap),priceEth:formatEther(price),refundEth:formatEther(refund),reserveEth:formatEther(reserve),balanceEth:formatEther(balance),surplusEth:formatEther(balance-reserve),owner,strictERC8060,ensResolver,contenthash,raw:{live:String(live),price:String(price),refund:String(refund),cap:String(cap),reserve:String(reserve),balance:String(balance),minted:String(minted)}};
 }
-const results=await Promise.all(endpoints.map(snapshot));assert.deepEqual(results[0],results[1],'Independent RPC snapshots differ');console.log('TENIO_CHAIN_EVIDENCE '+JSON.stringify(results[0]));
+const observed=await collect(eligible.map(x=>x.url),snapshot,'block-pinned snapshot');
+const core=({ensResolver,contenthash,...rest})=>rest;
+for(const x of observed)assert.deepEqual(core(x.value),core(observed[0].value),'Independent RPC contract snapshots disagree');
+const results=observed.map(x=>x.value);
+const ens=results.filter(x=>x.ensResolver!==null&&x.contenthash!==null);
+if(ens.length>=2)for(const x of ens)assert.deepEqual([x.ensResolver,x.contenthash],[ens[0].ensResolver,ens[0].contenthash],'Independent ENS results disagree');
+const first=results[0];
+validateReserveSnapshot(Object.fromEntries(Object.entries(first.raw).map(([k,v])=>[k,BigInt(v)])));
+console.log('TENIO_CHAIN_EVIDENCE '+JSON.stringify({...core(first),rpcHosts:observed.map(x=>new URL(x.url).hostname)}));
+console.log('TENIO_ENS_EVIDENCE '+JSON.stringify({confirmedBy:ens.length,resolver:ens[0]?.ensResolver??null,contenthash:ens[0]?.contenthash??null}));
 let verified=null;
 try{const res=await fetch('https://sourcify.dev/server/v2/contract/1/'+addr+'?fields=runtimeBytecode.onchainBytecode,compilation,match,runtimeMatch',{signal:AbortSignal.timeout(18000)});if(res.ok){const x=await res.json();const code=x.runtimeBytecode?.onchainBytecode;verified={http:res.status,match:x.match??null,runtimeMatch:x.runtimeMatch??null,compiler:x.compilation?.compilerVersion??null,codeHashMatches:typeof code==='string'&&keccak256(code)===results[0].runtimeHash};}else verified={http:res.status};}
 catch{verified={unavailable:true};}
