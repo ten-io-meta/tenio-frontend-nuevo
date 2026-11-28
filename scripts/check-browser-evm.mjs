@@ -17,8 +17,8 @@ try{
  const signer=await provider.getSigner(0), bob=await provider.getSigner(1);
  const account=await signer.getAddress(), other=await bob.getAddress();
  const source=new TextDecoder('utf-16le',{fatal:true}).decode(await readFile('contracts/UmbralFragmentV2_flat.sol'));
- const input={language:'Solidity',sources:{'UmbralFragmentV2.sol':{content:source}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'prague',outputSelection:{'*':{'*':['abi','evm.bytecode.object']}}}};
- const compiled=spawnSync(process.env.SOLC_BIN||'solc',['--standard-json'],{input:JSON.stringify(input),encoding:'utf8',maxBuffer:20000000,timeout:60000});
+ const compilerInput={language:'Solidity',sources:{'UmbralFragmentV2.sol':{content:source}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'prague',outputSelection:{'*':{'*':['abi','evm.bytecode.object']}}}};
+ const compiled=spawnSync(process.env.SOLC_BIN||'solc',['--standard-json'],{input:JSON.stringify(compilerInput),encoding:'utf8',maxBuffer:20000000,timeout:60000});
  assert.equal(compiled.status,0,'compiler failed');const result=JSON.parse(compiled.stdout);assert(!(result.errors||[]).some(x=>x.severity==='error'));
  const art=result.contracts['UmbralFragmentV2.sol'].UmbralFragmentV2;
  const c=await new ContractFactory(art.abi,art.evm.bytecode.object,signer).deploy('ipfs://test/',account);await c.waitForDeployment();
@@ -76,12 +76,12 @@ try{
  assert.equal(await evaluate('!!document.querySelector(".owner")'),false,'non-owner must not see withdrawal panel');
  await input('input[placeholder="ID a quemar / ver"]','1');await click('/^Quemar$|^Burn$/');await click('/Sí, quemar|Yes, burn/');
  await wait(bodyHas('Simulación de quema completada'),'burn receipt modal');assert.equal(await c.totalSupply(),0n);assert.equal(await c.burned(1),true);
- assert.equal(await c.requiredReserve(),0n);assert.equal(await provider.getBalance(address),parseEther('0.002'));
+ assert.equal(await c.requiredReserve(),0n);assert.equal(BigInt(await provider.send('eth_getBalance',[address,'latest'])),parseEther('0.002'));
  await click('/^Cerrar$|^Close$/');await evaluate('window.__localWallet.select('+JSON.stringify(account)+')');await wait(bodyHas(account),'return owner');
  await wait('!!document.querySelector(".owner")','owner panel');
  await input('input[placeholder="Monto parcial (ETH)"]','0.001');await click('/Retirar parcial/');await retry(async()=>await c.surplus()===parseEther('0.001'),'partial withdrawal');
  await click('/Retirar excedente/');await retry(async()=>await c.surplus()===0n,'full withdrawal');
- assert.equal(await provider.getBalance(address),0n);assert.equal(await c.mintedEver(),1n);
+ assert.equal(BigInt(await provider.send('eth_getBalance',[address,'latest'])),0n);assert.equal(await c.mintedEver(),1n);
  assert.equal(await evaluate('window.__localWallet.sends.length'),4);
  console.log('TENIO_LOCAL_INTEGRATION '+JSON.stringify({chainId:11155111,loopbackOnly:true,mint:1,transferExternal:1,burn:1,cancelledBurn:1,partialWithdrawal:1,fullWithdrawal:1,uiTransactions:4,finalReserveWei:'0',finalBalanceWei:'0',realFunds:false}));
 }finally{ws?.close();chrome?.kill();server?.kill();anvil.kill();await delay(500);provider.destroy();await rm(profile,{recursive:true,force:true}).catch(()=>{});}
