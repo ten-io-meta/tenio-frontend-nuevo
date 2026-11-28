@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { checkStaticDocument } from './discovery-security.mjs';
 const root='public';
 const base='https://ten-io-fragments.vercel.app';
 const langs=['es','en'];
@@ -13,6 +14,7 @@ for(const lang of langs){
  for(const name of readdirSync(join(root,'discover',lang)).filter(n=>n.endsWith('.html'))){
   const rel='/discover/'+lang+'/'+name;
   const html=readFileSync(join(root,rel),'utf8');
+  checkStaticDocument(html,rel);
   expected.push(base+rel);all.push({rel,html});
   assert(html.includes('<html lang="'+lang+'">'),rel+' language');
   assert(html.includes('rel="canonical" href="'+base+rel+'"'),rel+' canonical');
@@ -28,3 +30,24 @@ assert(readFileSync(join(root,'robots.txt'),'utf8').includes('Sitemap: '+base+'/
 const reached=new Set(['/discover/es/index.html']);const queue=[...reached];while(queue.length){const p=queue.pop();const h=all.find(x=>x.rel===p)?.html||'';for(const m of h.matchAll(/href="(\/discover\/[^"#?]+\.html)"/g)){if(!reached.has(m[1])){reached.add(m[1]);queue.push(m[1]);}}}
 assert.equal(reached.size,all.length,'unreachable documentation pages');
 console.log('Discovery checks passed:',all.length,'HTML pages;',locations.length,'sitemap URLs; all reachable.');
+
+const config=JSON.parse(readFileSync('vercel.json','utf8'));
+assert.deepEqual(config.rewrites,[{source:'/vault',destination:'/index.html'},{source:'/app',destination:'/index.html'}],'unexpected rewrite or SPA fallback');
+const docsHeaders=config.headers.find(x=>x.source==='/discover/:path*');
+assert(docsHeaders,'missing documentation headers');
+const headers=Object.fromEntries(docsHeaders.headers.map(h=>[h.key.toLowerCase(),h.value]));
+for(const d of ["default-src 'none'","script-src 'none'","connect-src 'none'","frame-ancestors 'none'","form-action 'none'","base-uri 'none'"])assert(headers['content-security-policy'].split(';').map(s=>s.trim()).includes(d),'missing CSP directive '+d);
+assert.equal(headers['x-frame-options'],'DENY');
+assert(!config.headers.some(x=>x.source!=='/discover/:path*'&&x.headers.some(h=>h.key.toLowerCase()==='content-security-policy')),'CSP must not apply to wallet app');
+const globalHeaders=Object.fromEntries(config.headers.find(x=>x.source==='/(.*)').headers.map(h=>[h.key.toLowerCase(),h.value]));
+assert.equal(globalHeaders['x-content-type-options'],'nosniff');
+const shell=readFileSync('index.html','utf8');
+assert(shell.includes('<div id="root"><nav')&&shell.includes('/discover/es/index.html')&&shell.includes('/discover/en/index.html'),'static navigation fallback missing');
+assert(!shell.includes('<footer style='),'unreachable footer regression');
+const app=readFileSync('src/App.jsx','utf8');
+assert(app.includes('/discover/es/index.html')&&app.includes('/discover/en/index.html'),'hydrated app navigation missing');
+const sample='<html><head><script type="application/ld+json">{"@context":"https://schema.org"}</script></head><body><a href="/discover/es/index.html">TEN.IO</a></body></html>';
+checkStaticDocument(sample,'positive control');
+const negatives=['<script>alert(1)</script>','<iframe src="/"></iframe>','<a href="javascript:alert(1)">bad</a>','<a href="//example.com">bad</a>','<img src="/a" onerror="alert(1)">','<form action="/"></form>','<meta http-equiv="refresh" content="0;url=/">','<base href="/">','<a href="https://example.com">bad</a>','<a href="https://github.com@evil.example/">bad</a>','<a href="https://github.com:444/">bad</a>','<a href="&#106;avascript:alert(1)">bad</a>'];
+for(const [i,payload] of negatives.entries())assert.throws(()=>checkStaticDocument(sample.replace('</body>',payload+'</body>'),'negative '+i),'unsafe fixture accepted '+i);
+console.log('Discovery security controls passed:',negatives.length,'negative fixtures; CSP and route scope; navigation source checks.');

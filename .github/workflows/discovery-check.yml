@@ -1,0 +1,16 @@
+name: Discovery security
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, discovery/public-knowledge-v1]
+permissions:
+  contents: read
+jobs:
+  discovery-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: node scripts/check-discovery.mjs

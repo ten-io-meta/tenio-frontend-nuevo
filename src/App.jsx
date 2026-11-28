@@ -540,6 +540,11 @@ export default function App() {
     MUSIC ARCHIVE
   </a>
 </div>
+          <nav className="row" aria-label="TEN.IO documentation">
+            <a className="vaultButton" href={lang === "en" ? "/discover/en/index.html" : "/discover/es/index.html"}>
+              {lang === "en" ? "ABOUT TEN.IO" : "CONOCE TEN.IO"}
+            </a>
+          </nav>
           <div className="stats">
             <div>
               <b>{tr.statsTotal}:</b> {derived.total}
