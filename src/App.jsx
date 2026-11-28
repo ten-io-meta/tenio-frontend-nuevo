@@ -3,7 +3,6 @@ import { normalizeTokenId } from "./web3/financial-safety.mjs";
 import {
   ensureNetwork,
   inferExpectedNetworkFromAddress,
-  getHeroVideoHttp,
   getChainId,
   getAccounts,
   getActiveAddressFromChain,
@@ -108,10 +107,36 @@ const T = {
   },
 };
 
-/* Utilidad ipfs:// -> https://ipfs.io/ipfs/  */
-function ipfsToHttp(url) {
-  if (!url) return "";
-  return url.replace("ipfs://", "https://ipfs.io/ipfs/");
+// Exact original media referenced by 0.json, opened by the author in Firefox.
+const originalUmbralMedia="bafybeig4e4w6zujs7p3oy76r2lkebmkdau3brj25slsurbrlhas4fugqsu";
+const heroHosts=["aquamarine-impossible-yak-800.mypinata.cloud","ipfs.io","gateway.pinata.cloud"];
+const heroSource=(index,file)=>"https://"+heroHosts[index]+"/ipfs/"+originalUmbralMedia+"/"+file;
+function UmbralArtwork({es}){
+ const [attempt,setAttempt]=useState({index:0,cycle:0});
+ const [loaded,setLoaded]=useState(false);
+ const [motion,setMotion]=useState(()=>!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+ const {index,cycle}=attempt, exhausted=index>=heroHosts.length;
+ useEffect(()=>{
+  const q=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const update=()=>setMotion(!q.matches);q.addEventListener("change",update);
+  return ()=>q.removeEventListener("change",update);
+ },[]);
+ function advance(){
+  setLoaded(false);
+  setAttempt(old=>old.index===index&&old.cycle===cycle?{index:index+1,cycle}:old);
+ }
+ useEffect(()=>{
+  if(loaded||exhausted)return;
+  const timeout=setTimeout(()=>{
+   setAttempt(old=>old.index===index&&old.cycle===cycle?{index:index+1,cycle}:old);
+  },12000);
+  return ()=>clearTimeout(timeout);
+ },[loaded,index,cycle,exhausted]);
+ return <div className="artwork-player">
+  <div className="art-frame">{exhausted?<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>:<video key={index+":"+cycle} className="video" src={heroSource(index,"umbral.mp4")} poster="/og-tenio.jpg" playsInline loop controls muted autoPlay={motion} preload="metadata" onLoadedMetadata={()=>setLoaded(true)} onCanPlay={()=>setLoaded(true)} onError={advance}/>}</div>
+  <div className="artwork-status" role="status">{exhausted?(es?"No se pudo cargar el vídeo desde los gateways.":"Video unavailable from the gateways.") : loaded?(es?"Pieza original de UMBRAL · activa el sonido si lo deseas.":"Original UMBRAL artwork · enable sound if desired."):(es?"Cargando la pieza original…":"Loading the original artwork…")}</div>
+  <div className="artwork-links"><a className="umbral-link" href={heroSource(0,"umbral.mp4")} target="_blank" rel="noopener noreferrer">{es?"Abrir vídeo original ↗":"Open original video ↗"}</a>{exhausted&&<button type="button" onClick={()=>{setLoaded(false);setAttempt(old=>({index:0,cycle:old.cycle+1}));}}>{es?"Reintentar":"Retry"}</button>}</div>
+ </div>;
 }
 
 /* Deriva métricas coherentes desde on-chain */
@@ -167,7 +192,6 @@ export default function App() {
   );
 
 
-  const [videoUrl, setVideoUrl] = useState("");
   const [stats, setStats] = useState(null);
   const [refreshEpoch,setRefreshEpoch]=useState(0);
   const [loadingStats, setLoadingStats] = useState(false);
@@ -193,14 +217,6 @@ export default function App() {
   const mintMetadataReady=expectedNetwork==="sepolia";
   const busy=minting||burning||withdrawing;
   const isOwner=Boolean(ready&&currentStats.owner.toLowerCase()===account.toLowerCase());
-
-  /* Cargar URL del vídeo (gateway) */
-  useEffect(() => {
-    (async () => {
-      const raw = await getHeroVideoHttp();
-      setVideoUrl(ipfsToHttp(raw));
-    })();
-  }, []);
 
   /* Suscripción a cambios de cuenta/red */
   useEffect(() => {
@@ -394,7 +410,7 @@ export default function App() {
         </div>
         <div className="grid">
           <section className="left" aria-label={es?"Obra audiovisual":"Audiovisual work"}>
-            <div className="art-frame">{videoUrl?<video className="video" src={videoUrl} poster="/og-tenio.jpg" playsInline loop controls preload="none"/>:<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>}</div>
+            <UmbralArtwork es={es}/>
             <div className="art-caption"><p className="note">{es?"Muestra audiovisual pública. La pieza original de UMBRAL muestra 22 segundos en el reproductor; no es una entrega del vídeo íntegro.":"Public audiovisual sample. UMBRAL’s original piece shows 22 seconds in the player; it is not delivery of the full-length video."}</p><p className="eyebrow">TEN.IO / F00</p><h2>{es?"Entre el 1 y el 0":"Between one and zero"}</h2><p>{es?"Explora la obra. No necesitas una cartera para escuchar la música ni recorrer el archivo.":"Explore the artwork. You do not need a wallet to listen to music or browse the archive."}</p>
               <div className="row"><a className="umbral-link" href="/#/vault">{es?"Entrar en el Vault":"Enter the Vault"} →</a><a className="umbral-link" href="/#/music">{es?"Escuchar música":"Listen to music"} →</a></div>
             </div>

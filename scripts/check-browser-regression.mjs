@@ -27,6 +27,13 @@ try{
   await go('/');await wait('!!document.querySelector(".app .right nav a")','application navigation');
   assert.equal(await evaluate('Boolean(document.querySelector(".app .right nav a"))'),true);
   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'UMBRAL overflow '+width);
+  assert.equal(await evaluate('document.querySelector(".artwork-links a").href.includes("bafybeig4e4w6zujs7p3oy76r2lkebmkdau3brj25slsurbrlhas4fugqsu/umbral.mp4")'),true,'original media link');
+  // External network is intentionally blocked in this regression. Check bounded fallback, not real decoding.
+  for(let i=0;i<3;i++){await evaluate('document.querySelector(".artwork-player video")?.dispatchEvent(new Event("error"))');await delay(100);}
+  await wait('!!document.querySelector(".artwork-links button")','video error recovery');
+  await evaluate('document.querySelector(".artwork-links button").click()');
+  assert.equal(await evaluate('!!document.querySelector(".artwork-player")'),true,'retry keeps player');
+
   assert.equal(await evaluate('document.querySelector(".data-source").innerText.includes("histórica") || document.querySelector(".data-source").innerText.includes("Historical")'),true,'reference must be labeled');
   assert.equal(await evaluate('document.querySelector(".metric.live strong").textContent==="7" && document.querySelector(".metric.burned strong").textContent==="4"'),true,'reference supply');
   assert.equal(await evaluate('document.querySelector(".owned b").textContent.includes("—")'),true,'disconnected holdings not zero');
