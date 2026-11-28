@@ -28,7 +28,7 @@ try{
   assert.equal(await evaluate('Boolean(document.querySelector(".app .right nav a"))'),true);
   const reachable=await evaluate('(()=>{const a=document.querySelector(".app .right nav a");a.scrollIntoView({block:"center"});const r=a.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&a.contains(document.elementFromPoint(x,y));})()');
   assert.equal(reachable,true,'documentation link must be reachable '+width);
-  assert.equal(await evaluate('Array.from(document.querySelectorAll("button")).filter(b=>/Mintear fragmento|Mint fragment|^Quemar$|^Burn$/.test(b.textContent.trim())).every(b=>b.disabled)'),true);
+  assert.equal(await evaluate('(()=>{const b=Array.from(document.querySelectorAll("button")).filter(b=>/Mintear fragmento|Mint fragment|^Quemar$|^Burn$/.test(b.textContent.trim()));return b.length===2&&b.every(x=>x.disabled);})()'),true);
   await evaluate('document.querySelector(".app .right nav a").click()');
   await wait('location.pathname.startsWith("/discover/") && !!document.querySelector("main h1")','documentation opens');
   assert.equal(await evaluate('typeof window.ethereum'), 'undefined');
@@ -53,7 +53,7 @@ try{
    throw Object.assign(Error('blocked mock method'),{code:4200});
   }};
  }.toString()+')();'});
- await go('/');await wait('!!document.querySelector(".app")','mock app');
+ await go('/?walletMock=1');await wait('!!document.querySelector(".app") && !!window.__tenioMock','mock app');
  const connect='Array.from(document.querySelectorAll("button")).find(b=>/Conectar wallet|Connect wallet/.test(b.textContent))';
  await evaluate(connect+'.click()');await wait('window.__tenioMock.calls.includes("eth_requestAccounts")','wallet rejected');
  assert.equal(await evaluate('document.querySelector(".connection").innerText.includes("No conectado") || document.querySelector(".connection").innerText.includes("Not connected")'),true);
