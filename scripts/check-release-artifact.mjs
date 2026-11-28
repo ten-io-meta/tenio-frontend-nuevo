@@ -12,7 +12,7 @@ async function visit(dir){
   assert(!s.isSymbolicLink(),'symlink '+p);
   if(s.isDirectory()){assert(/^(?:assets|discover|discover\/(?:es|en))$/.test(p),'unexpected directory '+p);await visit(file);continue;}
   assert(s.isFile(),'unexpected file type '+p);
-  assert(/^(?:index\.html|modals-tenio\.js|og-tenio\.jpg|umbral-web\.mp4|que-es-tenio\.html|robots\.txt|sitemap\.xml|vite\.svg|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|discover\/style\.css|discover\/(?:es|en)\/[a-z0-9-]+\.html)$/.test(p),'unexpected build file '+p);
+  assert(/^(?:index\.html|modals-tenio\.js|og-tenio\.jpg|umbral-web\.mp4|que-es-tenio\.html|robots\.txt|sitemap\.xml|google618dff51bd78fcd0\.html|vite\.svg|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|discover\/style\.css|discover\/(?:es|en)\/[a-z0-9-]+\.html)$/.test(p),'unexpected build file '+p);
   const bytes=await readFile(file);entries.push({path:p,bytes:bytes.length,sha256:sha(bytes)});
   if(p.endsWith('.html')&&p.startsWith('discover/')){
    const html=bytes.toString('utf8');assert(html.includes('rel="canonical" href="'+origin+'/'+p+'"'),'wrong canonical '+p);
@@ -20,6 +20,7 @@ async function visit(dir){
  }
 }
 await visit(root);
+assert.equal(await readFile(join(root,'google618dff51bd78fcd0.html'),'utf8'),'google-site-verification: google618dff51bd78fcd0.html','Google verification file must match uploaded bytes');
 const video=entries.find(x=>x.path==='umbral-web.mp4');
 assert(video,'missing local UMBRAL video');
 assert.equal(video.bytes,2448395,'UMBRAL video size mismatch');
