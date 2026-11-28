@@ -1,0 +1,31 @@
+name: Privy isolated onboarding candidate
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/privy-onboarding/**'
+      - '.github/workflows/privy-onboarding-lab.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: experiments/privy-onboarding
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Resolve candidate lockfile without lifecycle scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: privy-candidate-lockfile
+          path: experiments/privy-onboarding/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --audit-level=high
+      - run: npm run build
