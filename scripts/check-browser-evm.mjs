@@ -73,7 +73,10 @@ try{
  await wait(bodyHas('Simulación completada.'),'mint modal');
  await wait('!!document.querySelector("dialog[open] .receipt-number") && document.querySelector(".receipt-number").textContent==="#0001"','exact receipt token');
  await wait(bodyHas('Propiedad comprobada · metadata no disponible'),'unsupported metadata fail closed');
- await click('/Añadir a mi cartera/');
+ // The collector card has the same label; exercise the receipt action, not the card.
+ const receiptImport='Array.from(document.querySelectorAll("dialog[open] button")).find(b=>/Añadir a mi cartera|Add to my wallet/.test(b.textContent.trim()))';
+ await wait('!!('+receiptImport+')&&!('+receiptImport+').disabled','receipt import button enabled');
+ await evaluate(receiptImport+'.click()');
  await wait('window.__localWallet.watches.length===1','explicit wallet import');
  assert.equal(await evaluate('window.__localWallet.watches[0].options.tokenId'),"1");
  assert.equal(await evaluate('window.__localWallet.sends.length'),1,'import is not an on-chain transaction');
