@@ -5,8 +5,9 @@ export const UMBRAL_BASE="ipfs://bafybeicxoc6wxedafqgnxf4usunyc4rypye5jjqd4rmlmr
 export const UMBRAL_UPDATE_BLOCK=26515095n;
 export const UMBRAL_UPDATE_HASH="0x34e4111aec764e110a5eab80ba4edc8720bd96ab3c093a4017732b4b20214fff";
 export const UMBRAL_UPDATE_BLOCK_HASH="0x252750564c6568da0bc49e2b98ba6a83d4d7b1610d18ccbc97684552e411296e";
-// Separate release decision: do not enable issuance until independent finality is recorded.
-export const MAINNET_MINT_RELEASED=false;
+// Independent finality observed by two RPC providers at 17:23 UTC on 2026-11-28.
+// Every public mint still requires a fresh, fail-closed verification.
+export const MAINNET_MINT_RELEASED=true;
 const wordOK=x=>typeof x==="string"&&/^0x[0-9a-f]{64}$/i.test(x);
 async function readBase(send,address,tag){
  const first=await send("eth_getStorageAt",[address,"0xc",tag]);

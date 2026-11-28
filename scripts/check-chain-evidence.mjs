@@ -145,3 +145,24 @@ const updates=await collect(endpoints,updateEvidence,'base URI update receipt an
 const {finalizedAtOrBeyond,...updateCore}=updates[0].value;
 for(const x of updates){const {finalizedAtOrBeyond:ignored,...other}=x.value;assert.deepEqual(other,updateCore,'base URI evidence disagreement');}
 console.log('TENIO_BASE_URI_UPDATE '+JSON.stringify({...updateCore,finalizedProviders:updates.filter(x=>x.value.finalizedAtOrBeyond).length,rpcHosts:updates.map(x=>new URL(x.url).hostname)}));
+
+/* Release gate: exercise the very same frontend guard against independent real RPCs. */
+const {verifyUmbralMintContext,MAINNET_MINT_RELEASED}=await import('../src/web3/umbral-mint-guard.mjs');
+if(MAINNET_MINT_RELEASED){
+ const finalizedUpdates=updates.filter(x=>x.value.finalizedAtOrBeyond);
+ assert(finalizedUpdates.length>=2,'mint release requires independent finality');
+ const verified=await collect(finalizedUpdates.map(x=>x.url),async url=>{
+  const send=(method,params)=>rpc(url,method,params);
+  assert.equal(await verifyUmbralMintContext(send,addr),true);
+  // Negative control: substitute a different storage word in the read-only adapter.
+  // No transaction or contract mutation takes place.
+  const wrongBase=async(method,params)=>{
+   const result=await send(method,params);
+   if(method==='eth_getStorageAt'&&params[1]!=='0xc')return '0x'+'61'.repeat(32);
+   return result;
+  };
+  await assert.rejects(()=>verifyUmbralMintContext(wrongBase,addr),/metadata base mismatch/);
+  return {positive:true,wrongBaseRejected:true};
+ },'public mint guard');
+ console.log('TENIO_MAINNET_MINT_GUARD '+JSON.stringify({passed:verified.length,rpcHosts:verified.map(x=>new URL(x.url).hostname),positive:true,wrongBaseRejected:true,readOnly:true}));
+}
