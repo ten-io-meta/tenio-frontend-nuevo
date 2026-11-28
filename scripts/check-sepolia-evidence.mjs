@@ -9,7 +9,7 @@ const ensRegistry='0x00000000000c2e074ec69a0dfb2997ba6c7d2e1e';
 const registry=new Interface(['function resolver(bytes32) view returns(address)']);
 const resolver=new Interface(['function contenthash(bytes32) view returns(bytes)']);
 const allowed=new Set(['eth_chainId','eth_getBlockByNumber','eth_getCode','eth_getBalance','eth_call']);
-const endpoints=['https://ethereum-sepolia-rpc.publicnode.com','https://sepolia.drpc.org','https://ethereum-sepolia.public.blockpi.network/v1/rpc/public','https://rpc.sepolia.org','https://sepolia.gateway.tenderly.co'];
+const endpoints=['https://ethereum-sepolia-rpc.publicnode.com','https://sepolia.drpc.org','https://ethereum-sepolia.public.blockpi.network/v1/rpc/public','https://rpc.sepolia.org','https://sepolia.gateway.tenderly.co','https://public.1rpc.io/sepolia','https://eth-sepolia.api.onfinality.io/public'];
 async function collect(urls,task,label){
  const settled=await Promise.allSettled(urls.map(async url=>({url,value:await task(url)})));
  const ok=[];
@@ -23,6 +23,7 @@ async function collect(urls,task,label){
 }
 async function rpc(url,method,params=[]){
  if(!allowed.has(method))throw Error('Read-only RPC policy');
+ await new Promise(r=>setTimeout(r,0));
  const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(18000)});
  if(!res.ok)throw Error('RPC HTTP '+res.status);const j=await res.json();
  if(j.error||j.result===undefined||j.result===null)throw Error('RPC result unavailable for '+method);
@@ -44,10 +45,14 @@ const node=namehash('tenio.eth');
 async function snapshot(url){
  const block=await rpc(url,'eth_getBlockByNumber',[common,false]);
  const code=await rpc(url,'eth_getCode',[addr,common]);assert.notEqual(code,'0x','no runtime code');
- const [live,price,refund,cap,reserve,minted,balance,owner,strictERC8060]=await Promise.all([
- ...['totalSupply','MINT_PRICE','BURN_REFUND','MAX_SUPPLY','requiredReserve','mintedEver'].map(fn=>call(url,addr,abi,fn,[],common)),
- rpc(url,'eth_getBalance',[addr,common]).then(BigInt),
- call(url,addr,abi,'owner',[],common),call(url,addr,abi,'supportsInterface',['0x88495fe7'],common)]);
+ const values=[];
+ for(const fn of ['totalSupply','MINT_PRICE','BURN_REFUND','MAX_SUPPLY','requiredReserve','mintedEver']){
+  await new Promise(r=>setTimeout(r,300)); values.push(await call(url,addr,abi,fn,[],common));
+ }
+ const [live,price,refund,cap,reserve,minted]=values;
+ await new Promise(r=>setTimeout(r,300));const balance=BigInt(await rpc(url,'eth_getBalance',[addr,common]));
+ await new Promise(r=>setTimeout(r,300));const owner=await call(url,addr,abi,'owner',[],common);
+ await new Promise(r=>setTimeout(r,300));const strictERC8060=await call(url,addr,abi,'supportsInterface',['0x88495fe7'],common);
  // Preserve numeric observations even if an invariant fails; validate after comparing providers.
  let ensResolver=null,contenthash=null;
  return {block:String(BigInt(common)),blockHash:block.hash,runtimeHash:keccak256(code),codeBytes:(code.length-2)/2,live:String(live),minted:String(minted),cap:String(cap),priceEth:formatEther(price),refundEth:formatEther(refund),reserveEth:formatEther(reserve),balanceEth:formatEther(balance),surplusEth:formatEther(balance-reserve),owner,strictERC8060,ensResolver,contenthash,raw:{live:String(live),price:String(price),refund:String(refund),cap:String(cap),reserve:String(reserve),balance:String(balance),minted:String(minted)}};
