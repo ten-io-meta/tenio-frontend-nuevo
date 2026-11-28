@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { ethers } from "ethers";
-import ABI from "./web3/ABI.json";
+import { normalizeTokenId } from "./web3/financial-safety.mjs";
 import {
-  __env,
+  ensureNetwork,
+  inferExpectedNetworkFromAddress,
   getHeroVideoHttp,
   getChainId,
   getAccounts,
   getActiveAddressFromChain,
-  getCounterOffset,
   getStats,
   getOwnedFragments,
   getTokenURI,
@@ -116,12 +115,7 @@ function ipfsToHttp(url) {
 
 /* Deriva métricas coherentes desde on-chain */
 function deriveNumbers(s) {
-  const total = s?.maxSupply ?? 1000;
-  const burned = s?.burned ?? 0;
-  const live = s?.supplyLive ?? 0;
-  const minted = burned + live;
-  const available = total - minted;
-  return { total, burned, live, minted, available };
+  return {total:s?.maxSupply??"—",burned:s?.burned??"—",live:s?.supplyLive??"—",minted:s?.mintedHistoric??"—",available:s?.availableToMint??"—"};
 }
 
 /* 🔁 Esperar a que modals-tenio.js esté cargado */
@@ -167,10 +161,7 @@ export default function App() {
     () => getActiveAddressFromChain(chainId, forceNet),
     [chainId, forceNet]
   );
-  const counterOffset = useMemo(
-    () => getCounterOffset(chainId, forceNet),
-    [chainId, forceNet]
-  );
+
 
   const [videoUrl, setVideoUrl] = useState("");
   const [stats, setStats] = useState(null);
@@ -187,7 +178,12 @@ export default function App() {
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawPartialAmt, setWithdrawPartialAmt] = useState("");
 
-  const [isOwner, setIsOwner] = useState(false);
+  const expectedNetwork=inferExpectedNetworkFromAddress(activeContract);
+  const networkMatches=expectedNetwork==="sepolia"?chainId==="0xaa36a7":expectedNetwork==="mainnet"?chainId==="0x1":false;
+  const currentStats=networkMatches&&stats?.address===activeContract?stats:null;
+  const ready=Boolean(connected&&account&&currentStats&&!statsError&&!loadingStats);
+  const busy=minting||burning||withdrawing;
+  const isOwner=Boolean(ready&&currentStats.owner.toLowerCase()===account.toLowerCase());
 
   /* Cargar URL del vídeo (gateway) */
   useEffect(() => {
@@ -203,10 +199,11 @@ export default function App() {
 
     const onAcc = (acc) => {
       const a = (acc && acc[0]) || "";
+      setStats(null); setOwned([]);
       setAccount(a);
       setConnected(!!a);
     };
-    const onChain = (id) => setChainId(id);
+    const onChain = (id) => {setStats(null);setOwned([]);setChainId(id);};
 
     window.ethereum
       .request({ method: "eth_accounts" })
@@ -222,87 +219,32 @@ export default function App() {
     };
   }, []);
 
-  /* Carga inicial cuando cambia contrato o cuenta */
-  useEffect(() => {
-    if (!activeContract) return;
-    (async () => {
-      setLoadingStats(true);
-      setStatsError("");
-      try {
-        const s = await getStats(activeContract);
-        setStats(s);
-      } catch (e) {
-        setStatsError(e?.message || "Error loading stats.");
-      } finally {
-        setLoadingStats(false);
-      }
-
-      if (account) {
-        try {
-          setOwned(await getOwnedFragments(activeContract, account));
-          setOwnedError("");
-        } catch (e) {
-          setOwned([]);
-          setOwnedError(e?.message || "Cannot get your fragments.");
-        }
-      } else {
-        setOwned([]);
-        setOwnedError("");
-      }
-    })();
-  }, [activeContract, account]);
-
-  /* Polling cada 15s para refrescar stats/owned */
-  useEffect(() => {
-    if (!activeContract) return;
-    let alive = true;
-
-    const tick = async () => {
-      try {
-        const s = await getStats(activeContract);
-        if (!alive) return;
-        setStats(s);
-      } catch {}
-      if (account) {
-        try {
-          const o = await getOwnedFragments(activeContract, account);
-          if (!alive) return;
-          setOwned(o);
-        } catch {}
-      }
-    };
-
-    const id = setInterval(tick, 15000);
-    tick();
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
-  }, [activeContract, account]);
-
-  /* detectar owner on-chain (Ownable.owner()) */
-  useEffect(() => {
-    (async () => {
-      try {
-        if (!activeContract || !account || !hasWindowEthereum()) {
-          setIsOwner(false);
-          return;
-        }
-        const provider = new ethers.BrowserProvider(window.ethereum);
-        const contract = new ethers.Contract(
-          activeContract,
-          ABI,
-          await provider
-        );
-        const ownerAddr = await contract.owner();
-        setIsOwner(ownerAddr?.toLowerCase() === account?.toLowerCase());
-      } catch {
-        setIsOwner(false);
-      }
-    })();
-  }, [activeContract, account]);
-
-  const derived = useMemo(() => deriveNumbers(stats), [stats]);
+  /* One polling loop; ignore responses from a superseded network or account. */
+  useEffect(()=>{
+    let alive=true, pending=false;
+    setStats(null);setOwned([]);setStatsError("");setOwnedError("");
+    if(!activeContract||!networkMatches){setLoadingStats(false);return;}
+    async function tick(){
+      if(!alive||pending)return;
+      pending=true;setLoadingStats(true);
+      try{const s=await getStats(activeContract);if(alive){setStats(s);setStatsError("");}}
+      catch(e){if(alive){setStats(null);setStatsError(e?.message||"Unverified Ethereum data");}}
+      finally{if(alive)setLoadingStats(false);}
+      if(account){try{const ids=await getOwnedFragments(activeContract,account);if(alive){setOwned(ids);setOwnedError("");}}
+      catch(e){if(alive){setOwned([]);setOwnedError(e?.message||"Unverified holdings");}}}
+      pending=false;
+    }
+    tick();const timer=setInterval(tick,15000);
+    return()=>{alive=false;clearInterval(timer);};
+  },[activeContract,account,chainId,networkMatches]);
+  const derived=deriveNumbers(currentStats);
+  const nextMintNumber=currentStats?currentStats.mintedHistoric+1:"—";
+  async function refreshAfterTransaction(){
+    // Never treat a confirmed receipt as failed because a subsequent refresh failed.
+    setStats(null);
+    try{const s=await getStats(activeContract);setStats(s);setStatsError("");}
+    catch(e){setStatsError(e?.message||"Refresh failed; transaction status is separate");}
+  }
 
   const handleConnect = async () => {
     try {
@@ -316,13 +258,13 @@ export default function App() {
     }
   };
 
-  const handleUseSepolia = () => setForceNet("sepolia");
-  const handleUseMainnet = () => setForceNet("mainnet");
-
-  // siguiente número visual
-  const nextMintNumber = useMemo(() => {
-    return derived.minted + 1 + (counterOffset || 0);
-  }, [derived.minted, counterOffset]);
+  async function selectNetwork(network){
+    setStats(null);setOwned([]);setForceNet(network);
+    try{await ensureNetwork(network);setChainId(await getChainId());}
+    catch(e){setStatsError(e?.message||"Network switch rejected");}
+  }
+  const handleUseSepolia=()=>selectNetwork("sepolia");
+  const handleUseMainnet=()=>selectNetwork("mainnet");
 
   // Helpers idioma y red para los modales
   function currentNetworkName() {
@@ -336,100 +278,31 @@ export default function App() {
   }
 
   // ----- MINT -----
-  const handleMint = async () => {
-    try {
-      setMinting(true);
-
-      const beforeStats = await getStats(activeContract);
-      const beforeMinted =
-        beforeStats?.mintedHistoric ??
-        (beforeStats?.minted ?? derived.minted);
-
-      const receipt = await mintNext(activeContract, "metadata.json");
-
-      const afterStats = await getStats(activeContract);
-      setStats(afterStats);
-      if (account) {
-        setOwned(await getOwnedFragments(activeContract, account));
-      }
-
-      const tokenId =
-        (afterStats?.mintedHistoric ??
-          (afterStats?.minted ?? derived.minted + 1)) ||
-        beforeMinted + 1;
-
-      const txHash = receipt?.hash || receipt?.transactionHash || "";
-
-      // ✅ esperamos a que modals-tenio.js haya expuesto las funciones
-      await waitForModalsReady();
-
-      window.showMintSuccessModal?.({
-        tokenId,
-        txHash,
-        networkName: currentNetworkName(),
-        wallet: account,
-        lang,
-      });
-    } catch (e) {
-      alert(`Error mint: ${e?.message || e}`);
-    } finally {
-      setMinting(false);
-    }
+  const handleMint=async()=>{
+    if(!ready||busy)return;
+    setMinting(true);
+    try{
+      const {receipt,tokenId}=await mintNext(activeContract,"metadata.json",account);
+      if(await waitForModalsReady())window.showMintSuccessModal?.({tokenId:tokenId??"—",txHash:receipt.hash,networkName:currentNetworkName(),wallet:account,lang});
+      await refreshAfterTransaction();
+    }catch(e){alert(e?.message||"Mint not confirmed");}
+    finally{setMinting(false);}
   };
-
-  // ----- BURN -----
-  const reallyBurn = async (id) => {
-    try {
-      const receipt = await burnTx(activeContract, id);
-
-      const afterStats = await getStats(activeContract);
-      setStats(afterStats);
-      if (account) {
-        setOwned(await getOwnedFragments(activeContract, account));
-      }
-
-      const txHash = receipt?.hash || receipt?.transactionHash || "";
-      const refundEth = afterStats?.burnRefund ?? stats?.burnRefund ?? 0;
-
-      // ✅ esperamos a que modals-tenio.js esté listo
-      await waitForModalsReady();
-
-      window.showBurnCompleteModal?.({
-        tokenId: id,
-        txHash,
-        networkName: currentNetworkName(),
-        wallet: account,
-        refundEth,
-        lang,
-      });
-    } catch (e) {
-      alert(`Error burn: ${e?.message || e}`);
-    } finally {
-      setBurning(false);
-    }
+  const reallyBurn=async(id)=>{
+    try{
+      const {receipt,refundEth}=await burnTx(activeContract,id,account);
+      if(await waitForModalsReady())window.showBurnCompleteModal?.({tokenId:id,txHash:receipt.hash,networkName:currentNetworkName(),wallet:account,refundEth:refundEth??"—",lang});
+      await refreshAfterTransaction();
+    }catch(e){alert(e?.message||"Burn not confirmed");}
+    finally{setBurning(false);}
   };
-
-  const handleBurn = async () => {
-    const id = Number(burnId);
-    if (!id || Number.isNaN(id)) return;
-
+  const handleBurn=async()=>{
+    if(!ready||busy)return;
+    let id;try{id=normalizeTokenId(burnId).toString();}catch(e){alert(e.message);return;}
     setBurning(true);
-
-    // ✅ esperamos a que modals-tenio.js esté listo ANTES del confirm modal
-    await waitForModalsReady();
-
-    window.showBurnConfirmModal?.({
-      tokenId: id,
-      networkName: currentNetworkName(),
-      lang,
-      onConfirm: async () => {
-        await reallyBurn(id);
-        setBurnId("");
-      },
-      onCancel: () => {
-        setBurning(false);
-      },
-    });
+    if(!await waitForModalsReady()){setBurning(false);return;}
+    window.showBurnConfirmModal({tokenId:id,networkName:currentNetworkName(),lang,
+      onConfirm:async()=>{await reallyBurn(id);setBurnId("");},onCancel:()=>setBurning(false)});
   };
 
   // ----- metamask add -----
@@ -444,10 +317,11 @@ export default function App() {
 
   // OWNER withdrawals
   const handleWithdrawAll = async () => {
+    if(!ready||busy||!isOwner)return;
     try {
       setWithdrawing(true);
-      await withdrawAllSurplus(activeContract);
-      setStats(await getStats(activeContract));
+      await withdrawAllSurplus(activeContract,account);
+      await refreshAfterTransaction();
     } catch (e) {
       alert(`Error retirando excedente: ${e?.message || e}`);
     } finally {
@@ -456,13 +330,14 @@ export default function App() {
   };
 
   const handleWithdrawPartial = async () => {
-    const amt = Number(withdrawPartialAmt);
-    if (!amt || Number.isNaN(amt)) return;
+    if(!ready||busy||!isOwner)return;
+    const amt=withdrawPartialAmt.trim();
+    if(!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,18})?$/.test(amt))return;
     try {
       setWithdrawing(true);
-      await withdrawSurplus(activeContract, amt);
+      await withdrawSurplus(activeContract,amt,account);
       setWithdrawPartialAmt("");
-      setStats(await getStats(activeContract));
+      await refreshAfterTransaction();
     } catch (e) {
       alert(`Error retirando parcial: ${e?.message || e}`);
     } finally {
@@ -563,25 +438,26 @@ export default function App() {
             </div>
 
             <div className="mt8">
-              <b>{tr.mintPrice}:</b> {stats?.mintPrice ?? 0} ETH + gas
+              <b>{tr.mintPrice}:</b> {currentStats?.mintPrice ?? "—"} ETH + gas
             </div>
             <div>
-              <b>{tr.burnRefund}:</b> {stats?.burnRefund ?? 0} ETH
+              <b>{tr.burnRefund}:</b> {currentStats?.burnRefund ?? "—"} ETH
             </div>
 
             {isOwner && (
               <div>
                 <b>{tr.withdrawable}:</b>{" "}
-                {(stats?.withdrawableEth ?? 0).toFixed(3)} ETH
+                {currentStats?.withdrawableEth ?? "—"} ETH
               </div>
             )}
 
             {loadingStats && <div className="note">{tr.loadingStats}</div>}
             {statsError && <div className="warn">{statsError}</div>}
+            {!currentStats && <div className="warn">{lang==="en"?"Financial data not verified; operations disabled.":"Datos financieros no verificados; operaciones deshabilitadas."}</div>}
           </div>
 
           <div className="row">
-            <button onClick={handleMint} disabled={minting || !connected}>
+            <button onClick={handleMint} disabled={!ready || busy || currentStats.availableToMint <= 0}>
               {minting ? tr.minting : tr.mintAction(nextMintNumber)}
             </button>
           </div>
@@ -592,27 +468,27 @@ export default function App() {
               value={burnId}
               onChange={(e) => setBurnId(e.target.value)}
             />
-            <button onClick={handleBurn} disabled={burning || !connected}>
+            <button onClick={handleBurn} disabled={!ready || busy}>
               {burning ? tr.burning : tr.burnBtn}
             </button>
           </div>
 
           <div className="note small">
-            {tr.burnNotePrefix} {stats?.burnRefund ?? 0} {tr.burnNoteSuffix}
+            {tr.burnNotePrefix} {currentStats?.burnRefund ?? "—"} {tr.burnNoteSuffix}
           </div>
 
           <div className="owned">
             <div>
-              <b>{tr.yourFrags(owned.length)}</b>
+              <b>{ownedError ? "—" : tr.yourFrags(owned.length)}</b>
             </div>
             {owned.length === 0 ? (
-              <div className="muted">{tr.noFrags}</div>
+              <div className="muted">{ownedError ? "—" : tr.noFrags}</div>
             ) : (
               <ul>
                 {owned.map((id) => (
                   <li key={id}>
                     #{id}{" "}
-                    <button className="ghost" onClick={() => handleAddToMM(id)}>
+                    <button className="ghost" disabled={!ready||busy} onClick={() => handleAddToMM(id)}>
                       {tr.addMM}
                     </button>
                   </li>
@@ -626,7 +502,7 @@ export default function App() {
             <div className="owner">
               <div className="owner-title">{tr.ownerPanel}</div>
               <div className="row">
-                <button onClick={handleWithdrawAll} disabled={withdrawing}>
+                <button onClick={handleWithdrawAll} disabled={!ready || busy || !isOwner}>
                   {tr.withdrawAll}
                 </button>
                 <input
@@ -636,13 +512,13 @@ export default function App() {
                 />
                 <button
                   onClick={handleWithdrawPartial}
-                  disabled={withdrawing}
+                  disabled={!ready || busy || !isOwner}
                 >
                   {tr.withdrawPartialBtn}
                 </button>
               </div>
               <div className="muted">
-                {tr.ownerExcess}: {(stats?.withdrawableEth ?? 0).toFixed(3)} ETH
+                {tr.ownerExcess}: {currentStats?.withdrawableEth ?? "—"} ETH
               </div>
             </div>
           )}

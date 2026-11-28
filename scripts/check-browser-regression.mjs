@@ -49,6 +49,7 @@ try{
    if(method==='wallet_switchEthereumChain'){chain=params[0].chainId;for(const f of listeners.chainChanged||[])f(chain);return null;}
    if(method==='eth_getBalance'||method==='eth_blockNumber')return '0x0';
    if(method==='eth_getLogs')return [];
+   if(method==='eth_getCode')return '0x6000';
    if(method==='eth_call')throw Object.assign(Error('mock read unavailable'),{code:4900});
    throw Object.assign(Error('blocked mock method'),{code:4200});
   }};
@@ -60,5 +61,8 @@ try{
  await evaluate('window.__tenioMock.allowConnection();'+connect+'.click()');
  await wait('document.querySelector(".connection").innerText.includes("0000000000000000000000000000000000001234")','mock connection');
  assert.equal(await evaluate('window.__tenioMock.calls.some(x=>/sendTransaction|sign|sendRawTransaction/i.test(x))'),false);
- console.log('Mock wallet connect/reject passed; no signing or transaction calls.');
+ await wait('document.body.innerText.includes("Datos financieros no verificados") || document.body.innerText.includes("Financial data not verified")','unverified snapshot warning');
+ assert.equal(await evaluate('(()=>{const b=Array.from(document.querySelectorAll("button")).filter(b=>/Mintear fragmento|Mint fragment|^Quemar$|^Burn$/.test(b.textContent.trim()));return b.length===2&&b.every(x=>x.disabled);})()'),true);
+ assert.equal(await evaluate('window.__tenioMock.calls.includes("wallet_switchEthereumChain")'),false);
+ console.log('Mock wallet connect/reject and failed RPC fail-closed passed; no automatic switch, signing or transaction calls.');
 }finally{ws?.close();chrome.kill();server.kill();await delay(500);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

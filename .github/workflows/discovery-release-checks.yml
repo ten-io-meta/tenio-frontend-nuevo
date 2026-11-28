@@ -16,6 +16,7 @@ jobs:
           persist-credentials: false
       - run: node --version && google-chrome --version
       - run: npm ci --ignore-scripts
+      - run: node scripts/check-financial-safety.mjs
       - run: npm run build
       - run: node scripts/check-browser-regression.mjs
   dependency-audit:
