@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readdir,readFile,lstat,writeFile,mkdir} from 'node:fs/promises';
 import {join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
-const root='dist', origin='https://ten-io-fragments.vercel.app';
+const root='dist', origin='https://tenio.eth.limo';
 const addresses=['0x841c6a8e1858fd7daf25824e4d305ff06bd7a525','0x47c049d0441dae4d06fd7e8d512e4e91b7e92e77'];
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const entries=[];
@@ -12,7 +12,7 @@ async function visit(dir){
   assert(!s.isSymbolicLink(),'symlink '+p);
   if(s.isDirectory()){assert(/^(?:assets|discover|discover\/(?:es|en))$/.test(p),'unexpected directory '+p);await visit(file);continue;}
   assert(s.isFile(),'unexpected file type '+p);
-  assert(/^(?:index\.html|modals-tenio\.js|og-tenio\.jpg|umbral-web\.mp4|que-es-tenio\.html|robots\.txt|sitemap\.xml|vite\.svg|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|discover\/style\.css|discover\/(?:es|en)\/[a-z0-9-]+\.html)$/.test(p),'unexpected build file '+p);
+  assert(/^(?:index\.html|modals-tenio\.js|og-tenio\.jpg|umbral-web\.mp4|que-es-tenio\.html|robots\.txt|sitemap\.xml|llms\.txt|vite\.svg|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|discover\/style\.css|discover\/(?:es|en)\/[a-z0-9-]+\.html)$/.test(p),'unexpected build file '+p);
   const bytes=await readFile(file);entries.push({path:p,bytes:bytes.length,sha256:sha(bytes)});
   if(p.endsWith('.html')&&p.startsWith('discover/')){
    const html=bytes.toString('utf8');assert(html.includes('rel="canonical" href="'+origin+'/'+p+'"'),'wrong canonical '+p);
@@ -38,6 +38,8 @@ assert(!bundle.includes('bafybeigdqexample'),'placeholder image in release bundl
 const sitemap=await readFile(join(root,'sitemap.xml'),'utf8');
 assert.equal([...sitemap.matchAll(/<loc>/g)].length,51);
 for(const m of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)){assert(m[1].startsWith(origin+'/'));const p=m[1].slice(origin.length+1)||'index.html';assert(entries.some(e=>e.path===p),'sitemap missing build file '+p);}
+assert(entries.some(e=>e.path==='llms.txt'),'missing public AI index');
+assert((await readFile(join(root,'robots.txt'),'utf8')).includes('Sitemap: '+origin+'/sitemap.xml'),'wrong robots sitemap');
 const manifest={gitCommit:process.env.GITHUB_SHA??null,canonicalOrigin:origin,files:entries,publicHtmlPages:50,sitemapUrls:51,productionContractAddresses:addresses};
 await mkdir('release-evidence',{recursive:true});await writeFile('release-evidence/manifest.json',JSON.stringify(manifest,null,2)+'\n');
 console.log('TENIO_RELEASE_ARTIFACT '+JSON.stringify({gitCommit:manifest.gitCommit,files:entries.length,manifestSha256:sha(await readFile('release-evidence/manifest.json')),indexSha256:entries.find(e=>e.path==='index.html').sha256,entryAsset:js,entryAssetSha256:entries.find(e=>e.path===js.slice(1)).sha256}));
