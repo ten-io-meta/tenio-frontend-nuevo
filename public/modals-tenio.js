@@ -261,7 +261,7 @@ function getStrings(lang) {
       burnConfirmWarningSepolia3:
         "Esta prueba existe para que entiendas cómo funciona la quema y la recuperación de colateral.",
       burnConfirmWarningSepolia4:
-        "Si completas este paso, estás listo para hacerlo en Mainnet (donde sí es definitivo).",
+        "Completar esta prueba no garantiza el resultado en Mainnet. Revisa allí el contrato, la red y los importes.",
 
       burnConfirmQuestion: "¿Quieres continuar?",
       burnConfirmYes: "Sí, quemar",
@@ -271,7 +271,7 @@ function getStrings(lang) {
       burnDoneTitleSepolia: "Simulación de quema completada",
       burnDoneIntroSepolia: "Esto se ha ejecutado en red de prueba (Sepolia).",
       burnDoneExplainSepolia:
-        "Esta simulación te muestra el proceso real sin riesgo económico.",
+        "Esta prueba muestra el proceso con ETH de prueba, no con ETH de Mainnet.",
       burnDoneTitleMainnet: "Quema confirmada",
       burnDoneIntroMainnet:
         "Tu fragmento ha sido quemado y retirado del suministro.",
@@ -373,7 +373,7 @@ function getStrings(lang) {
       burnConfirmWarningSepolia3:
         "This run exists so you understand burn + collateral recovery.",
       burnConfirmWarningSepolia4:
-        "If you can do this, you're ready to do it on Mainnet (where it becomes final).",
+        "Completing this test does not guarantee the result on Mainnet. Review the contract, network and amounts there.",
 
       burnConfirmQuestion: "Do you want to continue?",
       burnConfirmYes: "Yes, burn",
@@ -383,7 +383,7 @@ function getStrings(lang) {
       burnDoneTitleSepolia: "Burn simulation complete",
       burnDoneIntroSepolia: "This was executed on a test network (Sepolia).",
       burnDoneExplainSepolia:
-        "This simulation shows you the real process with no economic risk.",
+        "This test demonstrates the process with test ETH, not Mainnet ETH.",
       burnDoneTitleMainnet: "Burn confirmed",
       burnDoneIntroMainnet:
         "Your fragment has been burned and removed from supply.",

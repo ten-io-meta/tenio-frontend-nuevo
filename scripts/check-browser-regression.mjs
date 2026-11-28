@@ -26,6 +26,11 @@ try{
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500});
   await go('/');await wait('!!document.querySelector(".app .right nav a")','application navigation');
   assert.equal(await evaluate('Boolean(document.querySelector(".app .right nav a"))'),true);
+  assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'UMBRAL overflow '+width);
+  assert.equal(await evaluate('document.querySelector(".data-source").innerText.includes("histórica") || document.querySelector(".data-source").innerText.includes("Historical")'),true,'reference must be labeled');
+  assert.equal(await evaluate('document.querySelector(".metric.live strong").textContent==="7" && document.querySelector(".metric.burned strong").textContent==="4"'),true,'reference supply');
+  assert.equal(await evaluate('document.querySelector(".owned b").textContent.includes("—")'),true,'disconnected holdings not zero');
+  assert.equal(await evaluate('document.querySelector(".mint-button").disabled'),true);
   const reachable=await evaluate('(()=>{const a=document.querySelector(".app .right nav a");a.scrollIntoView({block:"center"});const r=a.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&a.contains(document.elementFromPoint(x,y));})()');
   assert.equal(reachable,true,'documentation link must be reachable '+width);
   assert.equal(await evaluate('(()=>{const b=Array.from(document.querySelectorAll("button")).filter(b=>/Mintear fragmento|Mint fragment|^Quemar$|^Burn$/.test(b.textContent.trim()));return b.length===2&&b.every(x=>x.disabled);})()'),true);
@@ -47,7 +52,10 @@ try{
   await evaluate('document.querySelector(".language").click()');
   await wait('location.pathname==="/discover/en/umbral.html"','same-page language switch');
   await evaluate('document.querySelector(".app-link").click()');
-  await wait('location.pathname==="/" && !!document.querySelector(".app")','application return');
+  await wait('location.pathname==="/" && location.hash==="#mint" && !!document.querySelector(".app")','direct mint navigation');
+  assert.equal(await evaluate('document.querySelector(".mint-button").disabled'),true);
+  assert.equal(await evaluate('document.documentElement.lang'),"en");
+  await wait('(()=>{const r=document.querySelector("#mint").getBoundingClientRect();return r.top>=document.querySelector(".header").getBoundingClientRect().bottom-1 && r.top<innerHeight})()','mint destination visible');
 
   await go('/#/vault');await wait('!!document.querySelector(".vault-card")','vault renders');
   await go('/#/music');await wait('!!document.querySelector("iframe") && document.body.innerText.includes("MUSIC ARCHIVE")','music renders');

@@ -66,6 +66,8 @@ try{
  assert.equal(await c.mintedEver(),1n);assert.equal(await c.ownerOf(1),account);assert.equal(await c.requiredReserve(),parseEther('0.01'));
  await click('/^Cerrar$|^Close$/');
  await wait(bodyHas('Mintear fragmento #2'),'refreshed mint counter');
+ await wait('document.querySelector(".metric.live strong").textContent==="1" && document.querySelector(".metric.burned strong").textContent==="0" && document.querySelector(".snapshot-tag").innerText==="Sepolia"','verified live supply display');
+
  await input('input[placeholder="ID a quemar / ver"]','1');await click('/^Quemar$|^Burn$/');
  await click('/^Cancelar$|^Cancel$/');assert.equal(await c.totalSupply(),1n);
  assert.equal(await evaluate('window.__localWallet.sends.length'),1,'cancel must not submit');
@@ -77,7 +79,9 @@ try{
  await input('input[placeholder="ID a quemar / ver"]','1');await click('/^Quemar$|^Burn$/');await click('/Sí, quemar|Yes, burn/');
  await wait(bodyHas('Simulación de quema completada'),'burn receipt modal');assert.equal(await c.totalSupply(),0n);assert.equal(await c.burned(1),true);
  assert.equal(await c.requiredReserve(),0n);assert.equal(BigInt(await provider.send('eth_getBalance',[address,'latest'])),parseEther('0.002'));
- await click('/^Cerrar$|^Close$/');await evaluate('window.__localWallet.select('+JSON.stringify(account)+')');await wait(bodyHas(account),'return owner');
+ await click('/^Cerrar$|^Close$/');
+ await wait('document.querySelector(".metric.live strong").textContent==="0" && document.querySelector(".metric.burned strong").textContent==="1"','verified burned supply display');
+ await evaluate('window.__localWallet.select('+JSON.stringify(account)+')');await wait(bodyHas(account),'return owner');
  await wait('!!document.querySelector(".owner")','owner panel');
  await input('input[placeholder="Monto parcial (ETH)"]','0.001');await click('/Retirar parcial/');await retry(async()=>await c.surplus()===parseEther('0.001'),'partial withdrawal');
  await click('/Retirar excedente/');await retry(async()=>await c.surplus()===0n,'full withdrawal');

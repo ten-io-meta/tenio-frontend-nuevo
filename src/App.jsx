@@ -139,10 +139,13 @@ export default function App() {
   // ---- idioma ----
   const [lang, setLang] = useState(
     typeof window !== "undefined"
-      ? localStorage.getItem("lang") || "es"
+      ? (["es","en"].includes(new URLSearchParams(location.search).get("lang")) ? new URLSearchParams(location.search).get("lang") : localStorage.getItem("lang")) || "es"
       : "es"
   );
   const tr = T[lang] || T.es;
+  const es=lang!=="en";
+  useEffect(()=>{document.documentElement.lang=es?"es":"en";try{localStorage.setItem("lang",es?"es":"en");}catch{}},[es]);
+  useEffect(()=>{if(location.hash==="#mint")requestAnimationFrame(()=>document.getElementById("mint")?.scrollIntoView({block:"start"}));},[]);
 
   function changeLang(newLang) {
     setLang(newLang);
@@ -171,6 +174,8 @@ export default function App() {
 
   const [owned, setOwned] = useState([]);
   const [ownedError, setOwnedError] = useState("");
+  const [ownedVerified,setOwnedVerified]=useState(false);
+  const [connectError,setConnectError]=useState("");
 
   const [minting, setMinting] = useState(false);
   const [burning, setBurning] = useState(false);
@@ -200,11 +205,11 @@ export default function App() {
 
     const onAcc = (acc) => {
       const a = (acc && acc[0]) || "";
-      setStats(null); setOwned([]);
+      setStats(null); setOwned([]);setOwnedVerified(false);
       setAccount(a);
       setConnected(!!a);
     };
-    const onChain = (id) => {setStats(null);setOwned([]);setChainId(id);};
+    const onChain = (id) => {setStats(null);setOwned([]);setOwnedVerified(false);setChainId(id);};
 
     window.ethereum
       .request({ method: "eth_accounts" })
@@ -223,7 +228,7 @@ export default function App() {
   /* One polling loop; ignore responses from a superseded network or account. */
   useEffect(()=>{
     let alive=true, pending=false;
-    setStats(null);setOwned([]);setStatsError("");setOwnedError("");
+    setStats(null);setOwned([]);setOwnedVerified(false);setStatsError("");setOwnedError("");
     if(!activeContract||!networkMatches){setLoadingStats(false);return;}
     async function tick(){
       if(!alive||pending)return;
@@ -231,33 +236,45 @@ export default function App() {
       try{const s=await getStats(activeContract);if(alive){setStats(s);setStatsError("");}}
       catch(e){if(alive){setStats(null);setStatsError(e?.message||"Unverified Ethereum data");}}
       finally{if(alive)setLoadingStats(false);}
-      if(account){try{const ids=await getOwnedFragments(activeContract,account);if(alive){setOwned(ids);setOwnedError("");}}
-      catch(e){if(alive){setOwned([]);setOwnedError(e?.message||"Unverified holdings");}}}
+      if(account){try{const ids=await getOwnedFragments(activeContract,account);if(alive){setOwned(ids);setOwnedVerified(true);setOwnedError("");}}
+      catch(e){if(alive){setOwned([]);setOwnedVerified(false);setOwnedError(e?.message||"Unverified holdings");}}}
       pending=false;
     }
     tick();const timer=setInterval(tick,15000);
     return()=>{alive=false;clearInterval(timer);};
   },[activeContract,account,chainId,networkMatches,refreshEpoch]);
-  const derived=deriveNumbers(currentStats);
+  // An independently recorded Mainnet observation, NEVER used for transaction readiness.
+  // Do not mix it with the selected test network or call it live data.
+  const reference={maxSupply:1000,mintedHistoric:11,supplyLive:7,burned:4,availableToMint:989,mintPrice:"0.012",burnRefund:"0.01",blockTag:26510298};
+  const displayStats=currentStats||reference;
+  const derived=deriveNumbers(displayStats);
+  const hasProvider=Boolean(hasWindowEthereum());
+  const shownNetwork=currentStats?currentNetworkName():"Ethereum Mainnet";
+  const formatNum=n=>typeof n==="number"?n.toLocaleString(es?"es-ES":"en-US"):"—";
+  const doc="/discover/"+(es?"es":"en")+"/";
+  const verifiedHoldings=Boolean(connected&&account&&currentStats&&ownedVerified&&!ownedError);
+
   const nextMintNumber=currentStats?currentStats.mintedHistoric+1:"—";
   function refreshAfterTransaction(){
-    setStats(null);setOwned([]);setRefreshEpoch(v=>v+1);
+    setStats(null);setOwned([]);setOwnedVerified(false);setRefreshEpoch(v=>v+1);
   }
 
   const handleConnect = async () => {
     try {
+      setConnectError("");
       const accs = await getAccounts();
       const a = accs?.[0] || "";
       setAccount(a);
       setConnected(!!a);
       setChainId(await getChainId());
     } catch (e) {
+      setConnectError(es?"No se pudo conectar la cartera. Comprueba la extensión o acepta la solicitud.":"Wallet connection failed. Check the extension or approve the request.");
       console.warn(e);
     }
   };
 
   async function selectNetwork(network){
-    setStats(null);setOwned([]);setForceNet(network);
+    setStats(null);setOwned([]);setOwnedVerified(false);setForceNet(network);
     try{await ensureNetwork(network);setChainId(await getChainId());}
     catch(e){setStatsError(e?.message||"Network switch rejected");}
   }
@@ -344,183 +361,85 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className="app umbral-app">
       <header className="header">
-        <div className="brand">{tr.brand}</div>
-        <h1>{tr.title}</h1>
-
-        {/* selector de idioma */}
-        <div className="langSwitch">
-          <button
-            className={lang === "es" ? "active" : ""}
-            onClick={() => changeLang("es")}
-          >
-            {tr.lang_es}
-          </button>
-          <button
-            className={lang === "en" ? "active" : ""}
-            onClick={() => changeLang("en")}
-          >
-            {tr.lang_en}
-          </button>
-                </div>
-
-    
-
+        <a className="app-brand" href={doc+"index.html"}>TEN<span>.</span>IO</a>
+        <nav className="app-nav" aria-label={es?"Navegación principal":"Main navigation"}>
+          <a href={doc+"index.html"}>{es?"Explorar TEN.IO":"Explore TEN.IO"}</a>
+          <a href="/#/vault">Vault</a>
+          <a href="/#/music">{es?"Música":"Music"}</a>
+        </nav>
+        <div className="langSwitch" aria-label={es?"Idioma":"Language"}>
+          <button className={es?"active":""} aria-pressed={es} onClick={()=>changeLang("es")}>ES</button>
+          <button className={!es?"active":""} aria-pressed={!es} onClick={()=>changeLang("en")}>EN</button>
+        </div>
       </header>
-
-      <main className="grid">
-        {/* IZQUIERDA: vídeo */}
-        <section className="left">
-          {videoUrl ? (
-            <video
-              className="video"
-              src={videoUrl}
-              playsInline
-              loop
-              autoPlay
-              controls
-              preload="metadata"
-            />
-          ) : (
-            <div className="no-media">Sin media</div>
-          )}
-        </section>
-
-        {/* DERECHA: panel */}
-        <section className="right">
-          <div className="connection">
-            <span className={connected ? "dot ok" : "dot off"} />
-            {connected ? tr.connectedYes(account) : tr.connectedNo}
-          </div>
-
-          <div className="addr">{activeContract || "<sin contrato>"}</div>
-
-                    <div className="row">
-            <button onClick={handleUseSepolia}>{tr.btnSepolia}</button>
-            <button onClick={handleUseMainnet}>{tr.btnMainnet}</button>
-            <button onClick={handleConnect}>{tr.btnConnect}</button>
-          </div>
-
-          <div className="row">
-  <a className="vaultButton" href="/#/vault">
-    ENTER THE VAULT
-  </a>
-</div>
-
-<div className="row">
-  <a className="vaultButton" href="/#/music">
-    MUSIC ARCHIVE
-  </a>
-</div>
-          <nav className="row" aria-label="TEN.IO documentation">
-            <a className="vaultButton" href={lang === "en" ? "/discover/en/index.html" : "/discover/es/index.html"}>
-              {lang === "en" ? "ABOUT TEN.IO" : "CONOCE TEN.IO"}
-            </a>
-          </nav>
-          <div className="stats">
-            <div>
-              <b>{tr.statsTotal}:</b> {derived.total}
+      <main className="umbral-main">
+        <div className="umbral-intro">
+          <div><p className="eyebrow">{es?"Capítulo 00 · Colección introductoria":"Chapter 00 · Introductory collection"}</p>
+          <h1>UMBRAL <span>{es?"El capítulo de entrada":"The threshold"}</span></h1>
+          <p>{es?"Una colección de arte audiovisual con un máximo histórico de 1.000 NFT. Cada emisión abre un fragmento de la historia; cada quema retira ese identificador para siempre.":"An audiovisual art collection with a lifetime cap of 1,000 NFTs. Each mint opens a fragment of the story; each burn permanently retires that identifier."}</p>
+          <div className="row"><a className="umbral-primary" href="#mint">{es?"Participar en UMBRAL":"Participate in UMBRAL"}</a><a className="umbral-link" href={doc+"umbral.html"}>{es?"Entender la colección":"Understand the collection"} →</a></div></div>
+          <div className="chapter-mark" aria-hidden="true">00<span> / TEN.IO</span></div>
+        </div>
+        <div className="grid">
+          <section className="left" aria-label={es?"Obra audiovisual":"Audiovisual work"}>
+            <div className="art-frame">{videoUrl?<video className="video" src={videoUrl} poster="/og-tenio.jpg" playsInline loop controls preload="none"/>:<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>}</div>
+            <div className="art-caption"><p className="eyebrow">TEN.IO / F00</p><h2>{es?"Entre el 1 y el 0":"Between one and zero"}</h2><p>{es?"Explora la obra. No necesitas una cartera para escuchar la música ni recorrer el archivo.":"Explore the artwork. You do not need a wallet to listen to music or browse the archive."}</p>
+              <div className="row"><a className="umbral-link" href="/#/vault">{es?"Entrar en el Vault":"Enter the Vault"} →</a><a className="umbral-link" href="/#/music">{es?"Escuchar música":"Listen to music"} →</a></div>
             </div>
-            <div>
-              🧮 <b>{tr.statsMintedHist}:</b> {derived.minted}
-            </div>
-            <div>
-              ⚰️ <b>{tr.statsBurned}:</b> {derived.burned}
-            </div>
-            <div>
-              💎 <b>{tr.statsLive}:</b> {derived.live}
-            </div>
-            <div>
-              🪙 <b>{tr.statsAvail}:</b> {derived.available}
-            </div>
-
-            <div className="mt8">
-              <b>{tr.mintPrice}:</b> {currentStats?.mintPrice ?? "—"} ETH + gas
-            </div>
-            <div>
-              <b>{tr.burnRefund}:</b> {currentStats?.burnRefund ?? "—"} ETH
-            </div>
-
-            {isOwner && (
-              <div>
-                <b>{tr.withdrawable}:</b>{" "}
-                {currentStats?.withdrawableEth ?? "—"} ETH
+          </section>
+          <section className="right">
+            <section className="collection-panel">
+              <div className="panel-heading"><div><p className="eyebrow">{es?"Estado de la colección":"Collection status"}</p><h2>{es?"El ciclo de los fragmentos":"The fragment lifecycle"}</h2></div><span className={"snapshot-tag "+(currentStats?"verified":"")}>{shownNetwork}</span></div>
+              <p className="data-source">{currentStats?(es?"Lectura verificada · bloque ":"Verified read · block ")+currentStats.blockTag:(es?"Referencia histórica de Mainnet · bloque 26.510.298 (no actualizada en tiempo real).":"Historical Mainnet reference · block 26,510,298 (not live).")}</p>
+              <div className="supply-head"><div><strong>{formatNum(derived.minted)}</strong> <span>/ {formatNum(derived.total)}</span><p>{es?"Emitidos a lo largo de la historia":"Minted over the collection lifetime"}</p></div><span>{es?"Límite de emisión":"Lifetime mint cap"}<br/><b>{formatNum(derived.total)}</b></span></div>
+              <div className="supply-bar" role="img" aria-label={(es?"Vivos, quemados, sin emitir: ":"Alive, burned, unminted: ")+[derived.live,derived.burned,derived.available].join(", ")}>
+                <span className="live-segment" style={{width:(derived.live/derived.total*100)+"%"}}/><span className="burned-segment" style={{width:(derived.burned/derived.total*100)+"%"}}/><span className="available-segment" style={{width:(derived.available/derived.total*100)+"%"}}/>
               </div>
-            )}
-
-            {loadingStats && <div className="note">{tr.loadingStats}</div>}
-            {statsError && <div className="warn">{statsError}</div>}
-            {!currentStats && <div className="warn">{lang==="en"?"Financial data not verified; operations disabled.":"Datos financieros no verificados; operaciones deshabilitadas."}</div>}
-          </div>
-
-          <div className="row">
-            <button onClick={handleMint} disabled={!ready || busy || currentStats.availableToMint <= 0}>
-              {minting ? tr.minting : tr.mintAction(nextMintNumber)}
-            </button>
-          </div>
-
-          <div className="row">
-            <input
-              placeholder={tr.burnInputPH}
-              value={burnId}
-              onChange={(e) => setBurnId(e.target.value)}
-            />
-            <button onClick={handleBurn} disabled={!ready || busy}>
-              {burning ? tr.burning : tr.burnBtn}
-            </button>
-          </div>
-
-          <div className="note small">
-            {tr.burnNotePrefix} {currentStats?.burnRefund ?? "—"} {tr.burnNoteSuffix}
-          </div>
-
-          <div className="owned">
-            <div>
-              <b>{ownedError ? "—" : tr.yourFrags(owned.length)}</b>
-            </div>
-            {owned.length === 0 ? (
-              <div className="muted">{ownedError ? "—" : tr.noFrags}</div>
-            ) : (
-              <ul>
-                {owned.map((id) => (
-                  <li key={id}>
-                    #{id}{" "}
-                    <button className="ghost" disabled={!ready||busy} onClick={() => handleAddToMM(id)}>
-                      {tr.addMM}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {ownedError && <div className="warn">{ownedError}</div>}
-          </div>
-
-          {isOwner && (
-            <div className="owner">
-              <div className="owner-title">{tr.ownerPanel}</div>
-              <div className="row">
-                <button onClick={handleWithdrawAll} disabled={!ready || busy || !isOwner}>
-                  {tr.withdrawAll}
-                </button>
-                <input
-                  placeholder={tr.withdrawPartialPH}
-                  value={withdrawPartialAmt}
-                  onChange={(e) => setWithdrawPartialAmt(e.target.value)}
-                />
-                <button
-                  onClick={handleWithdrawPartial}
-                  disabled={!ready || busy || !isOwner}
-                >
-                  {tr.withdrawPartialBtn}
-                </button>
+              <div className="metrics">
+                <div className="metric live"><span>{es?"Vivos · en circulación":"Alive · in circulation"}</span><strong>{formatNum(derived.live)}</strong><p>{es?"NFT emitidos que todavía existen y pueden pertenecer a una cartera. No es el número de titulares.":"Minted NFTs that still exist and can be held in a wallet. Not a holder count."}</p></div>
+                <div className="metric burned"><span>{es?"Quemados · retirados":"Burned · retired"}</span><strong>{formatNum(derived.burned)}</strong><p>{es?"Identificadores destruidos definitivamente. No vuelven a estar disponibles.":"Permanently destroyed identifiers. They cannot become available again."}</p></div>
+                <div className="metric available"><span>{es?"Sin emitir · disponibles":"Unminted · available"}</span><strong>{formatNum(derived.available)}</strong><p>{es?"Parte del límite histórico que todavía puede emitirse.":"The unused portion of the lifetime issuance cap."}</p></div>
               </div>
-              <div className="muted">
-                {tr.ownerExcess}: {currentStats?.withdrawableEth ?? "—"} ETH
+              <p className="equation">{es?"Emitidos = vivos + quemados. Límite = emitidos + sin emitir. La quema reduce los NFT vivos, no aumenta la cantidad disponible para emitir.":"Minted = alive + burned. Cap = minted + unminted. Burning reduces live NFTs; it does not reopen mint capacity."}</p>
+              <p className="note">{es?"La escasez por sí sola no garantiza demanda, precio ni rentabilidad.":"Scarcity alone does not guarantee demand, price or returns."}</p>
+            </section>
+            <section className="mint-panel" id="mint">
+              <div className="panel-heading"><div><p className="eyebrow">{es?"Participa · Capítulo 00":"Participate · Chapter 00"}</p><h2>{es?"Adquiere un fragmento":"Acquire a fragment"}</h2></div></div>
+              <p>{es?"Los importes siguientes corresponden a UMBRAL, no a las futuras colecciones.":"These amounts apply to UMBRAL, not future collections."}</p>
+              <div className="price-grid"><div><span>{es?"Precio de emisión (mint)":"Mint price"}</span><strong>{displayStats.mintPrice} <small>ETH</small></strong><p>{es?"+ comisión de red (gas)":"+ network gas fee"}</p></div><div><span>{es?"ETH recuperable al quemar":"ETH redeemable on burn"}</span><strong>{displayStats.burnRefund} <small>ETH</small></strong><p>{es?"Si la quema se ejecuta correctamente; el gas se paga aparte.":"On successful burn; gas is paid separately."}</p></div></div>
+              <p className="note">{es?"La quema es irreversible. No equivale a vender el NFT ni garantiza recuperar el precio de adquisición.":"Burning is irreversible. It is not an NFT sale and does not guarantee recovery of the purchase price."}</p>
+              <div className="wallet-panel">
+                <div className="connection"><span className={connected?"dot ok":"dot off"}/>{connected?tr.connectedYes(account):tr.connectedNo}</div>
+                <div className="row network-row"><button aria-pressed={expectedNetwork==="mainnet"} disabled={busy||!hasProvider} onClick={handleUseMainnet}>{tr.btnMainnet}</button><button aria-pressed={expectedNetwork==="sepolia"} disabled={busy||!hasProvider} onClick={handleUseSepolia}>{tr.btnSepolia}</button></div>
+                <p className="note">{es?"Mainnet: ETH real. Sepolia: red de pruebas, con ETH de prueba y una colección independiente.":"Mainnet: real ETH. Sepolia: test network with test ETH and a separate collection."}</p>
+                <button className="connect-button" onClick={handleConnect} disabled={busy||!hasProvider}>{tr.btnConnect}</button>
+                {!hasProvider&&<p className="warn">{es?"No se detecta una cartera Ethereum. Abre la web con una cartera compatible, como MetaMask, para consultar la red y participar.":"No Ethereum wallet detected. Open the site with a compatible wallet, such as MetaMask, to read the network and participate."}</p>}
+                {connectError&&<p className="warn" role="status">{connectError}</p>}
+                <details className="contract-details"><summary>{es?"Red y contrato":"Network & contract"}</summary><p className="addr">{activeContract|| (es?"Selecciona una red compatible.":"Select a supported network.")}</p>{activeContract&&expectedNetwork&&<a href={(expectedNetwork==="sepolia"?"https://sepolia.etherscan.io/address/":"https://etherscan.io/address/")+activeContract} target="_blank" rel="noopener noreferrer">{es?"Consultar contrato en Etherscan":"View contract on Etherscan"}</a>}</details>
+                {loadingStats&&<p className="note">{tr.loadingStats}</p>}{statsError&&<p className="warn">{statsError}</p>}
+                {!currentStats&&<p className="warn" role="status">{es?"Datos financieros no verificados; operaciones deshabilitadas.":"Financial data not verified; operations disabled."}</p>}
+                <button className="mint-button" onClick={handleMint} disabled={!ready||busy||currentStats.availableToMint<=0}>{minting?tr.minting:tr.mintAction(nextMintNumber)}</button>
+                <p className="note">{es?"Revisa el importe y la red en tu cartera antes de firmar. El identificador definitivo se obtiene del recibo de la transacción.":"Review the amount and network in your wallet before signing. The final identifier comes from the transaction receipt."}</p>
               </div>
-            </div>
-          )}
-        </section>
+            </section>
+            <section className="holdings-panel">
+              <h2>{es?"Tus fragmentos y redención":"Your fragments & redemption"}</h2>
+              <div className="owned"><b>{verifiedHoldings?tr.yourFrags(owned.length):(es?"Fragmentos de tu cartera: —":"Your wallet's fragments: —")}</b>
+                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id}><b>#{id}</b><div className="row"><button className="ghost" disabled={!ready||busy} onClick={()=>handleAddToMM(id)}>{tr.addMM}</button><button className="ghost" disabled={!ready||busy} onClick={()=>setBurnId(id)}>{es?"Seleccionar para quema":"Select for burn"}</button></div></li>)}</ul>}
+                {ownedError&&<div className="warn">{ownedError}</div>}
+              </div>
+              <div className="burn-panel"><h3>{es?"Quemar un fragmento":"Burn a fragment"}</h3><p>{es?"Destruye de forma definitiva un NFT que te pertenece y, si la operación se completa, recibe el ETH definido por el contrato.":"Permanently destroy an NFT you own and, if successful, receive the ETH defined by the contract."}</p>
+                <div className="row"><label htmlFor="burn-id">{es?"Identificador del NFT":"NFT identifier"}</label><input id="burn-id" inputMode="numeric" placeholder={tr.burnInputPH} value={burnId} onChange={e=>setBurnId(e.target.value)}/><button className="burn-button" onClick={handleBurn} disabled={!ready||busy}>{burning?tr.burning:tr.burnBtn}</button></div>
+                <p className="note">{es?"No se reutiliza el identificador. Confirma solo si deseas destruir el NFT.":"The identifier is never reused. Confirm only if you want to destroy the NFT."}</p>
+              </div>
+            </section>
+            {isOwner&&<section className="owner"><div className="owner-title">{tr.ownerPanel}</div><p className="muted">{es?"Solo excedente, no reserva de los NFT vivos.":"Surplus only, not the live NFT reserve."}</p><p>{tr.ownerExcess}: {currentStats.withdrawableEth} ETH</p><div className="row"><button onClick={handleWithdrawAll} disabled={!ready||busy||!isOwner}>{tr.withdrawAll}</button><input aria-label={tr.withdrawPartialPH} placeholder={tr.withdrawPartialPH} value={withdrawPartialAmt} onChange={e=>setWithdrawPartialAmt(e.target.value)}/><button onClick={handleWithdrawPartial} disabled={!ready||busy||!isOwner}>{tr.withdrawPartialBtn}</button></div></section>}
+            <nav className="related-nav" aria-label="TEN.IO documentation"><a className="umbral-link" href={doc+"index.html"}>{es?"CONOCE TEN.IO":"ABOUT TEN.IO"} →</a><a className="umbral-link" href={doc+"security.html"}>{es?"Seguridad y preguntas frecuentes":"Security & FAQ"} →</a><a className="umbral-link" href={doc+"catalog.html"}>{es?"Catálogo audiovisual":"Audiovisual catalog"} →</a></nav>
+          </section>
+        </div>
+        <footer className="app-footer">TEN.IO · {es?"Arte, música e investigación. No es una promesa de rentabilidad.":"Art, music and research. Not a promise of returns."}</footer>
       </main>
     </div>
   );
