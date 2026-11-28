@@ -28,3 +28,10 @@ export async function readNftMetadata(uri){
  }
  throw Error("Metadata unavailable from approved IPFS gateways");
 }
+
+// Author's browser evidence: original 0.json and both media opened on 2026-11-28.
+// This is a display-only recovery, NOT an on-chain URI replacement.
+export function recoverLegacyUmbralMedia({networkName,contract,tokenId,uri}){
+ if(networkName!=="Ethereum Mainnet"||contract?.toLowerCase()!=="0x841c6a8e1858fd7daf25824e4d305ff06bd7a525"||!["2","3","7","8","9","10","11"].includes(String(tokenId))||uri!=="ipfs://bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/metadata.json")return null;
+ return {name:"Episodio 0: EL UMBRAL",imagePath:"bafybeig4e4w6zujs7p3oy76r2lkebmkdau3brj25slsurbrlhas4fugqsu/umbral.png",videoPath:"bafybeig4e4w6zujs7p3oy76r2lkebmkdau3brj25slsurbrlhas4fugqsu/umbral.mp4",metadataPath:"bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/0.json",sourceHost:"aquamarine-impossible-yak-800.mypinata.cloud",legacyRecovery:true};
+}

@@ -96,5 +96,15 @@ try{
  await click('/Retirar excedente/');await retry(async()=>await c.surplus()===0n,'full withdrawal');
  assert.equal(BigInt(await provider.send('eth_getBalance',[address,'latest'])),0n);assert.equal(await c.mintedEver(),1n);
  assert.equal(await evaluate('window.__localWallet.sends.length'),4);
+ // Separate local instance: demonstrate existing URI immutability and future base repair.
+ const metaTest=await new ContractFactory(art.abi,art.evm.bytecode.object,signer).deploy('ipfs://old/',account);await metaTest.waitForDeployment();
+ await (await metaTest.mintFragment('metadata.json',{value:parseEther('0.012')})).wait();
+ assert.equal(await metaTest.tokenURI(1),'ipfs://old/metadata.json');
+ await (await metaTest.setBaseURI('ipfs://new/')).wait();
+ await (await metaTest.mintFragment('metadata.json',{value:parseEther('0.012')})).wait();
+ assert.equal(await metaTest.tokenURI(1),'ipfs://old/metadata.json');
+ assert.equal(await metaTest.tokenURI(2),'ipfs://new/metadata.json');
+ assert.equal(await metaTest.requiredReserve(),parseEther('0.02'));
+ console.log('TENIO_METADATA_LOCAL_PROOF '+JSON.stringify({legacyUnchanged:true,futureBaseApplied:true,reserveUnchangedPerNFT:true,loopbackOnly:true}));
  console.log('TENIO_LOCAL_INTEGRATION '+JSON.stringify({chainId:11155111,loopbackOnly:true,mint:1,transferExternal:1,burn:1,cancelledBurn:1,partialWithdrawal:1,fullWithdrawal:1,uiTransactions:4,finalReserveWei:'0',finalBalanceWei:'0',realFunds:false}));
 }finally{ws?.close();chrome?.kill();server?.kill();anvil.kill();await delay(500);provider.destroy();await rm(profile,{recursive:true,force:true}).catch(()=>{});}

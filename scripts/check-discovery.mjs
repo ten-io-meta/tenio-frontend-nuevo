@@ -60,3 +60,13 @@ assert.equal(ipfsMediaPath('ipfs://'+known+'/umbral.png'),known+'/umbral.png');
 for(const uri of ['javascript:alert(1)','https://evil.example/ipfs/'+known,'ipfs://'+known+'/../a','ipfs://'+known+'/%2e%2e/a','https://ipfs.io@evil.example/ipfs/'+known,'https://ipfs.io/ipfs/'+known+'?x=1'])assert.equal(ipfsMediaPath(uri),null);
 assert.deepEqual(parseNftMedia({name:'UMBRAL',image:'ipfs://'+known+'/umbral.png',animation_url:'https://evil.example/video.mp4'}),{name:'UMBRAL',imagePath:known+'/umbral.png',videoPath:null});
 console.log('NFT media URL negative controls passed.');
+
+const {recoverLegacyUmbralMedia}=await import('../src/web3/nft-media.mjs');
+const legacyContext={networkName:'Ethereum Mainnet',contract:'0x841c6a8e1858fd7daf25824e4d305ff06bd7a525',tokenId:'2',uri:'ipfs://bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/metadata.json'};
+assert.equal(recoverLegacyUmbralMedia(legacyContext).videoPath,'bafybeig4e4w6zujs7p3oy76r2lkebmkdau3brj25slsurbrlhas4fugqsu/umbral.mp4');
+for(const wrong of [{networkName:'Sepolia'},{contract:'0x0000000000000000000000000000000000000001'},{tokenId:'12'},{uri:'ipfs://bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/0.json'}])assert.equal(recoverLegacyUmbralMedia({...legacyContext,...wrong}),null);
+const candidate=JSON.parse(readFileSync('docs/umbral-metadata-v2/metadata.json','utf8'));
+assert.equal(candidate.external_url,'https://tenio.eth.limo/');
+assert.equal(parseNftMedia(candidate).videoPath,recoverLegacyUmbralMedia(legacyContext).videoPath);
+assert.equal(parseNftMedia(candidate).imagePath,recoverLegacyUmbralMedia(legacyContext).imagePath);
+console.log('Legacy recovery scope and corrected metadata candidate passed.');

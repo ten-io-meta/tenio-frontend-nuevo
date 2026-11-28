@@ -18,7 +18,7 @@ import {
   hasWindowEthereum,
 } from "./web3/TENIOFragmentConnection";
 import "./App.css";
-import {readNftMetadata} from "./web3/nft-media.mjs";
+import {readNftMetadata,recoverLegacyUmbralMedia} from "./web3/nft-media.mjs";
 
 /* ---------- i18n ---------- */
 const T = {
@@ -327,7 +327,7 @@ export default function App() {
   // ----- metamask add -----
   function openNFTReceipt({tokenId,txHash=null,contract,wallet,networkName}){
     window.showMintSuccessModal?.({tokenId,txHash,contract,wallet,networkName,lang,
-      inspect:tokenId?async()=>{const info=await inspectOwnedNFT(contract,tokenId,wallet);return {...info,media:await readNftMetadata(info.uri).catch(()=>null)};}:null,
+      inspect:tokenId?async()=>{const info=await inspectOwnedNFT(contract,tokenId,wallet);const recovered=recoverLegacyUmbralMedia({networkName,contract,tokenId,uri:info.uri});return {...info,media:recovered||await readNftMetadata(info.uri).catch(()=>null)};}:null,
       watch:tokenId?()=>addToMetamask(contract,tokenId,wallet):null});
   }
   const handleInspectNFT=async id=>{
@@ -395,7 +395,7 @@ export default function App() {
         <div className="grid">
           <section className="left" aria-label={es?"Obra audiovisual":"Audiovisual work"}>
             <div className="art-frame">{videoUrl?<video className="video" src={videoUrl} poster="/og-tenio.jpg" playsInline loop controls preload="none"/>:<img className="art-poster" src="/og-tenio.jpg" alt={es?"Imagen de TEN.IO":"TEN.IO artwork"}/>}</div>
-            <div className="art-caption"><p className="note">{es?"Muestra audiovisual pública. Según el autor, la pieza asociada en IPFS a UMBRAL dura unos 20 segundos; no es una entrega del vídeo íntegro.":"Public audiovisual sample. According to the creator, UMBRAL’s associated IPFS piece runs for roughly 20 seconds; it is not delivery of the full-length video."}</p><p className="eyebrow">TEN.IO / F00</p><h2>{es?"Entre el 1 y el 0":"Between one and zero"}</h2><p>{es?"Explora la obra. No necesitas una cartera para escuchar la música ni recorrer el archivo.":"Explore the artwork. You do not need a wallet to listen to music or browse the archive."}</p>
+            <div className="art-caption"><p className="note">{es?"Muestra audiovisual pública. La pieza original de UMBRAL muestra 22 segundos en el reproductor; no es una entrega del vídeo íntegro.":"Public audiovisual sample. UMBRAL’s original piece shows 22 seconds in the player; it is not delivery of the full-length video."}</p><p className="eyebrow">TEN.IO / F00</p><h2>{es?"Entre el 1 y el 0":"Between one and zero"}</h2><p>{es?"Explora la obra. No necesitas una cartera para escuchar la música ni recorrer el archivo.":"Explore the artwork. You do not need a wallet to listen to music or browse the archive."}</p>
               <div className="row"><a className="umbral-link" href="/#/vault">{es?"Entrar en el Vault":"Enter the Vault"} →</a><a className="umbral-link" href="/#/music">{es?"Escuchar música":"Listen to music"} →</a></div>
             </div>
           </section>
