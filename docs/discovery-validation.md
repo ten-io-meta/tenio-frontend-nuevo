@@ -13,3 +13,9 @@ Baseline: user-provided Google AI answers, 2026-11-28. Queries: What is TEN.IO? 
 - Publish only already-public research; do not expose internal MISL components, memories, credentials, unpublished work or private repositories.
 
 Future scope: verified song-by-song catalog, source-backed chronology, documentation of MISL if and when public scope is confirmed, independent conformance evidence and adoption registry, cross-profile links. No empty or auto-generated thin pages.
+
+## Phase 2 — controlled expansion
+
+- Public source snapshot: https://github.com/ten-io-meta/tenio-frontend-nuevo/blob/517be2ac2d096b87455f2f389f9fe8b6871880d9/src/data/fragments.js. It lists 108 audiovisual records and metadata for F00–F11; F11 has no listed video record. Historical numbering differs from the Vault, so historical Osaka is documented separately. No claim of 108 distinct works, 101 released songs or minted NFTs.
+- Added a bilingual catalog, documented narrative arcs, ecosystem map, OECL scope, historical contract references and an adoption evidence registry. No private MISL architecture, no new dependencies and no transaction code changes.
+- `npm run check:discovery` is now a build gate checking language alternates, canonical links, JSON-LD syntax, internal links, reachability and sitemap coverage. HTTP checks and human review are still required. Preview URLs remain noindex.
