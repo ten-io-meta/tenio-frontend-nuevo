@@ -430,7 +430,7 @@ export default function App() {
           <div><p className="eyebrow">{es?"Capítulo 00 · Colección introductoria":"Chapter 00 · Introductory collection"}</p>
           <h1>UMBRAL <span>{es?"El capítulo de entrada":"The threshold"}</span></h1>
           <p>{es?"Una colección de arte audiovisual con un máximo histórico de 1.000 NFT. Son unidades de una colección, no 1.000 obras completas. Cada quema retira su identificador para siempre. UMBRAL aspira a completar su emisión para observar cómo evoluciona la colección en manos de sus propietarios.":"An audiovisual art collection with a lifetime cap of 1,000 NFTs. These are collection units, not 1,000 complete works. Each burn permanently retires its identifier. UMBRAL aims to complete issuance and observe how the collection evolves in its holders’ hands."}</p>
-          <div className="row"><a className="umbral-primary" href="#mint">{es?"Participar en UMBRAL":"Participate in UMBRAL"}</a><a className="umbral-link" href={doc+"umbral.html"}>{es?"Entender la colección":"Understand the collection"} →</a></div></div>
+          <div className="row"><a className="umbral-primary" href="#mint">{es?"Participar en UMBRAL":"Participate in UMBRAL"}</a><a className="umbral-link" href="#channel">{es?"Mi canal":"My channel"} →</a><a className="umbral-link" href={doc+"umbral.html"}>{es?"Entender la colección":"Understand the collection"} →</a></div></div>
           <div className="chapter-mark" aria-hidden="true">00<span> / TEN.IO</span></div>
         </div>
         <div className="grid">
@@ -483,7 +483,7 @@ export default function App() {
                 <p className="note">{es?"Revisa el importe y la red en tu cartera antes de firmar. El identificador definitivo se obtiene del recibo de la transacción.":"Review the amount and network in your wallet before signing. The final identifier comes from the transaction receipt."}</p>
               </div>
             </section>
-            <section className="holdings-panel">
+            <section className="holdings-panel" id="channel">
               <h2>{es?"Tus fragmentos y redención":"Your fragments & redemption"}</h2>
               <div className="owned"><b>{verifiedHoldings?tr.yourFrags(owned.length):(es?"Fragmentos de tu cartera: —":"Your wallet's fragments: —")}</b>
                 {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id} className="owned-artwork">
