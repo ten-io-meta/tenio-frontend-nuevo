@@ -27,7 +27,8 @@ const js=rootHtml.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];assert(js,'missing e
 const bundle=(await readFile(join(root,js),'utf8')).toLowerCase();
 for(const addr of addresses)assert(bundle.includes(addr),'missing expected production address');
 assert(!bundle.includes('127.0.0.1:8545'),'local RPC in release bundle');
-assert(bundle.includes('ipfs://bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/umbral.png'),'expected public NFT image missing');
+assert(rootHtml.includes('https://ipfs.io/ipfs/bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/umbral.png'),'expected public social preview missing');
+assert(bundle.includes('wallet_watchasset')&&bundle.includes('animation_url'),'NFT inspection/import path missing');
 assert(!bundle.includes('bafybeigdqexample'),'placeholder image in release bundle');
 const sitemap=await readFile(join(root,'sitemap.xml'),'utf8');
 assert.equal([...sitemap.matchAll(/<loc>/g)].length,51);
