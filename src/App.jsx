@@ -252,6 +252,7 @@ export default function App() {
   const shownNetwork=currentStats?currentNetworkName():"Ethereum Mainnet";
   const formatNum=n=>typeof n==="number"?n.toLocaleString(es?"es-ES":"en-US"):"—";
   const doc="/discover/"+(es?"es":"en")+"/";
+  const docHome=es?"/discover/es/index.html":"/discover/en/index.html";
   const verifiedHoldings=Boolean(connected&&account&&currentStats&&ownedVerified&&!ownedError);
 
   const nextMintNumber=currentStats?currentStats.mintedHistoric+1:"—";
@@ -363,9 +364,9 @@ export default function App() {
   return (
     <div className="app umbral-app">
       <header className="header">
-        <a className="app-brand" href={doc+"index.html"}>TEN<span>.</span>IO</a>
+        <a className="app-brand" href={docHome}>TEN<span>.</span>IO</a>
         <nav className="app-nav" aria-label={es?"Navegación principal":"Main navigation"}>
-          <a href={doc+"index.html"}>{es?"Explorar TEN.IO":"Explore TEN.IO"}</a>
+          <a href={docHome}>{es?"Explorar TEN.IO":"Explore TEN.IO"}</a>
           <a href="/#/vault">Vault</a>
           <a href="/#/music">{es?"Música":"Music"}</a>
         </nav>
@@ -408,6 +409,7 @@ export default function App() {
             <section className="mint-panel" id="mint">
               <div className="panel-heading"><div><p className="eyebrow">{es?"Participa · Capítulo 00":"Participate · Chapter 00"}</p><h2>{es?"Adquiere un fragmento":"Acquire a fragment"}</h2></div></div>
               <p>{es?"Los importes siguientes corresponden a UMBRAL, no a las futuras colecciones.":"These amounts apply to UMBRAL, not future collections."}</p>
+              <p className="data-source">{currentStats?(es?"Importes de la red verificada: ":"Amounts from the verified network: ")+shownNetwork:(es?"Importes de referencia de UMBRAL en Mainnet; verifica la red antes de operar.":"Mainnet UMBRAL reference amounts; verify the network before transacting.")}</p>
               <div className="price-grid"><div><span>{es?"Precio de emisión (mint)":"Mint price"}</span><strong>{displayStats.mintPrice} <small>ETH</small></strong><p>{es?"+ comisión de red (gas)":"+ network gas fee"}</p></div><div><span>{es?"ETH recuperable al quemar":"ETH redeemable on burn"}</span><strong>{displayStats.burnRefund} <small>ETH</small></strong><p>{es?"Si la quema se ejecuta correctamente; el gas se paga aparte.":"On successful burn; gas is paid separately."}</p></div></div>
               <p className="note">{es?"La quema es irreversible. No equivale a vender el NFT ni garantiza recuperar el precio de adquisición.":"Burning is irreversible. It is not an NFT sale and does not guarantee recovery of the purchase price."}</p>
               <div className="wallet-panel">
@@ -436,7 +438,7 @@ export default function App() {
               </div>
             </section>
             {isOwner&&<section className="owner"><div className="owner-title">{tr.ownerPanel}</div><p className="muted">{es?"Solo excedente, no reserva de los NFT vivos.":"Surplus only, not the live NFT reserve."}</p><p>{tr.ownerExcess}: {currentStats.withdrawableEth} ETH</p><div className="row"><button onClick={handleWithdrawAll} disabled={!ready||busy||!isOwner}>{tr.withdrawAll}</button><input aria-label={tr.withdrawPartialPH} placeholder={tr.withdrawPartialPH} value={withdrawPartialAmt} onChange={e=>setWithdrawPartialAmt(e.target.value)}/><button onClick={handleWithdrawPartial} disabled={!ready||busy||!isOwner}>{tr.withdrawPartialBtn}</button></div></section>}
-            <nav className="related-nav" aria-label="TEN.IO documentation"><a className="umbral-link" href={doc+"index.html"}>{es?"CONOCE TEN.IO":"ABOUT TEN.IO"} →</a><a className="umbral-link" href={doc+"security.html"}>{es?"Seguridad y preguntas frecuentes":"Security & FAQ"} →</a><a className="umbral-link" href={doc+"catalog.html"}>{es?"Catálogo audiovisual":"Audiovisual catalog"} →</a></nav>
+            <nav className="related-nav" aria-label="TEN.IO documentation"><a className="umbral-link" href={docHome}>{es?"CONOCE TEN.IO":"ABOUT TEN.IO"} →</a><a className="umbral-link" href={doc+"security.html"}>{es?"Seguridad y preguntas frecuentes":"Security & FAQ"} →</a><a className="umbral-link" href={doc+"catalog.html"}>{es?"Catálogo audiovisual":"Audiovisual catalog"} →</a></nav>
           </section>
         </div>
         <footer className="app-footer">TEN.IO · {es?"Arte, música e investigación. No es una promesa de rentabilidad.":"Art, music and research. Not a promise of returns."}</footer>

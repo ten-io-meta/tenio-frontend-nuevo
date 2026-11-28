@@ -58,6 +58,12 @@ try{
   await wait('(()=>{const r=document.querySelector("#mint").getBoundingClientRect();return r.top>=document.querySelector(".header").getBoundingClientRect().bottom-1 && r.top<innerHeight})()','mint destination visible');
 
   await go('/#/vault');await wait('!!document.querySelector(".vault-card")','vault renders');
+  assert.equal(await evaluate('document.querySelectorAll(".vault-card").length<=12'),true,'bounded archive page');
+  assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'vault overflow');
+  await evaluate('(()=>{const e=document.querySelector("input[type=search]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"Crack in the Silence");e.dispatchEvent(new Event("input",{bubbles:true}));})()');
+  await wait('Array.from(document.querySelectorAll(".vault-card h2")).every(x=>x.textContent.includes("Crack in the Silence")) && !!document.querySelector(".vault-card")','archive search');
+  await evaluate('document.querySelector(".vault-card-link").click()');
+  await wait('location.hash.startsWith("#/fragment/")','accessible fragment navigation');
   await go('/#/music');await wait('!!document.querySelector("iframe") && document.body.innerText.includes("MUSIC ARCHIVE")','music renders');
   await go('/#/fragment/5-crack-in-the-silence-01');await wait('document.body.innerText.includes("Crack in the Silence")','fragment renders');
   console.log('Browser navigation passed:',width+'x'+height);

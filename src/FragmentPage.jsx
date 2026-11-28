@@ -1,5 +1,6 @@
 import { fragments } from "./data/fragments";
 import "./Vault.css";
+import ArchiveNav,{useArchiveLanguage} from "./ArchiveNav";
 
 function slugify(text = "") {
   return text
@@ -16,6 +17,7 @@ function getSongName(title = "") {
 }
 
 export default function FragmentPage() {
+  const [lang,setLang]=useArchiveLanguage();
   const hash = window.location.hash || "";
   const route = hash.replace("#/fragment/", "");
   const idFromRoute = Number(route.split("-")[0]);
@@ -24,7 +26,8 @@ export default function FragmentPage() {
 
   if (!item) {
     return (
-      <div className="vault-page">
+      <div className="vault-page archive-page">
+        <ArchiveNav lang={lang} onLanguage={setLang}/>
         <a className="back-link" href="/#/vault">← Back to Vault</a>
         <h1>Fragment not found</h1>
       </div>
@@ -47,7 +50,8 @@ export default function FragmentPage() {
   const next = fragments.find((f) => f.id === item.id + 1);
 
   return (
-    <div className="vault-page">
+    <div className="vault-page archive-page">
+        <ArchiveNav lang={lang} onLanguage={setLang}/>
       <header className="vault-header">
         <a className="back-link" href="/#/vault">← Back to Vault</a>
 
@@ -60,11 +64,10 @@ export default function FragmentPage() {
       </header>
 
       <section style={{ maxWidth: "980px", margin: "0 auto" }}>
-        <video
+        {item.videoUrl ? <video
           className="vault-video"
           src={item.videoUrl}
           controls
-          autoPlay
           loop
           playsInline
           style={{
@@ -74,7 +77,7 @@ export default function FragmentPage() {
             maxHeight: "80vh",
             objectFit: "contain",
           }}
-        />
+        /> : <p>{lang==="es"?"No hay vídeo asociado a este registro.":"No video is associated with this record."}</p>}
 
         <div
           style={{
@@ -123,7 +126,7 @@ export default function FragmentPage() {
             </a>
           </p>
 
-          <p>
+          {item.videoUrl && <p>
             <b>IPFS video source:</b>
             <br />
             <a
@@ -134,7 +137,7 @@ export default function FragmentPage() {
             >
               Open video on IPFS gateway
             </a>
-          </p>
+          </p>}
 
          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "24px" }}>
   

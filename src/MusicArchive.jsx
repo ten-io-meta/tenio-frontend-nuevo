@@ -1,19 +1,6 @@
-export default function MusicArchive() {
-  return (
-    <div style={{ minHeight: "100vh", background: "#050505", color: "white", padding: "40px" }}>
-      <a href="/" style={{ color: "#aaa", textDecoration: "none" }}>← Back to TEN.IO</a>
-      <h1>MUSIC ARCHIVE</h1>
-      <p>TEN.IO — Spotify Archive</p>
-
-      <iframe
-        style={{ borderRadius: "12px" }}
-        src="https://open.spotify.com/embed/playlist/2adgrdcBmuMbsYxiDHSRiy"
-        width="100%"
-        height="700"
-        frameBorder="0"
-        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-        loading="lazy"
-      />
-    </div>
-  );
+import ArchiveNav,{useArchiveLanguage} from "./ArchiveNav";
+import "./Vault.css";
+export default function MusicArchive(){
+ const [lang,setLang]=useArchiveLanguage(),es=lang==="es";
+ return <div className="vault-page archive-page music-page"><ArchiveNav lang={lang} onLanguage={setLang}/><header className="vault-header"><p className="archive-kicker">TEN.IO / SOUND ARCHIVE</p><h1>MUSIC ARCHIVE</h1><p>{es?"Escucha la música de TEN.IO. No necesitas una cartera ni un NFT.":"Listen to TEN.IO music. No wallet or NFT required."}</p><div className="archive-links"><a href={"/discover/"+lang+"/music.html"}>{es?"Universo musical":"Music universe"} →</a><a href="https://open.spotify.com/playlist/2adgrdcBmuMbsYxiDHSRiy" target="_blank" rel="noopener noreferrer">{es?"Abrir Spotify":"Open Spotify"} ↗</a></div></header><div className="music-player"><iframe title="TEN.IO — Spotify Archive" src="https://open.spotify.com/embed/playlist/2adgrdcBmuMbsYxiDHSRiy" width="100%" height="640" frameBorder="0" allow="encrypted-media; fullscreen; picture-in-picture" loading="lazy"/></div></div>;
 }
