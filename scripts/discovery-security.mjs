@@ -1,6 +1,6 @@
 // A deliberately narrow static-document contract. CSP is the browser enforcement layer.
 import assert from 'node:assert/strict';
-const allowedHosts = new Set(['app.ens.domains','doi.org','etherscan.io','github.com','music.apple.com','open.spotify.com','ten-io-fragments.vercel.app','tiktok.com','youtube.com']);
+const allowedHosts = new Set(['app.ens.domains','doi.org','etherscan.io','github.com','music.apple.com','open.spotify.com','ten-io-fragments.vercel.app','tiktok.com','youtube.com','www.instagram.com','x.com','tenio.eth.limo']);
 export function checkStaticDocument(html, label = 'document') {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   assert.equal(scripts.length, 1, label+' must have exactly one JSON-LD script');
@@ -19,5 +19,6 @@ export function checkStaticDocument(html, label = 'document') {
     if (v.startsWith('/') && !v.startsWith('//')) continue;
     const parsed = new URL(v);
     assert(parsed.protocol === 'https:' && !parsed.username && !parsed.password && allowedHosts.has(parsed.hostname) && !parsed.port, label+' unapproved URL');
+    if (['www.instagram.com','x.com','tenio.eth.limo'].includes(parsed.hostname)) assert(['https://www.instagram.com/ten.io.metaverse/','https://x.com/ten_IO_META','https://tenio.eth.limo/'].includes(v),label+' unapproved identity link');
   }
 }
