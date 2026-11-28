@@ -139,6 +139,33 @@ try{
  assert.equal(await metaTest.tokenURI(1),'ipfs://old/metadata.json');
  assert.equal(await metaTest.tokenURI(2),'ipfs://new/metadata.json');
  assert.equal(await metaTest.requiredReserve(),parseEther('0.02'));
+ // Exercise the exact old and user-pinned candidate URIs on a separate local instance.
+ const oldBase='ipfs://bafybeihwpcyqdjs7iw3jdgmtpcn5wtqrzmu4ze2trxvufyg4dicg2i5h3m/';
+ const newBase='ipfs://bafybeicxoc6wxedafqgnxf4usunyc4rypye5jjqd4rmlmrvelgxfsnrjou/';
+ const actual=await new ContractFactory(art.abi,art.evm.bytecode.object,signer).deploy(oldBase,account);await actual.waitForDeployment();
+ const localAddress=await actual.getAddress();
+ async function localSend(fn,args,value=0n){
+  const raw={from:account,to:localAddress,data:actual.interface.encodeFunctionData(fn,args),value:'0x'+value.toString(16)};
+  await provider.send('eth_call',[raw,'latest']);
+  const estimate=BigInt(await provider.send('eth_estimateGas',[raw,'latest']));
+  const hash=await provider.send('eth_sendTransaction',[{...raw,gas:'0x'+((estimate*125n+99n)/100n).toString(16)}]);
+  const receipt=await provider.send('eth_getTransactionReceipt',[hash]);
+  assert.equal(receipt?.status,'0x1',fn+' local receipt');
+  return hash;
+ }
+ await localSend('mintFragment',['metadata.json'],mintValue);
+ assert.equal(await actual.tokenURI(1),oldBase+'metadata.json');
+ await localSend('setBaseURI',[newBase]);
+ assert.equal(await actual.tokenURI(1),oldBase+'metadata.json');
+ assert.equal(await actual.requiredReserve(),parseEther('0.01'));
+ await localSend('mintFragment',['metadata.json'],mintValue);
+ assert.equal(await actual.tokenURI(1),oldBase+'metadata.json');
+ assert.equal(await actual.tokenURI(2),newBase+'metadata.json');
+ assert.equal(await actual.ownerOf(1),account);
+ assert.equal(await actual.ownerOf(2),account);
+ assert.equal(await actual.requiredReserve(),parseEther('0.02'));
+ assert.equal(BigInt(await provider.send('eth_getBalance',[localAddress,'latest'])),parseEther('0.024'));
+ console.log('TENIO_EXACT_METADATA_CANDIDATE '+JSON.stringify({oldBase,newBase,legacyUnchanged:true,futureUri:await actual.tokenURI(2),reserveWei:(await actual.requiredReserve()).toString(),loopbackOnly:true,remoteMediaVerified:false}));
  console.log('TENIO_METADATA_LOCAL_PROOF '+JSON.stringify({legacyUnchanged:true,futureBaseApplied:true,reserveUnchangedPerNFT:true,loopbackOnly:true}));
  console.log('TENIO_LOCAL_INTEGRATION '+JSON.stringify({chainId:11155111,loopbackOnly:true,mint:1,transferExternal:1,burn:1,cancelledBurn:1,partialWithdrawal:1,fullWithdrawal:1,uiTransactions:4,finalReserveWei:'0',finalBalanceWei:'0',realFunds:false}));
 }finally{ws?.close();chrome?.kill();server?.kill();anvil.kill();await delay(500);provider.destroy();await rm(profile,{recursive:true,force:true}).catch(()=>{});}
