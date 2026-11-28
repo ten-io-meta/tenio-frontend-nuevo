@@ -21,7 +21,10 @@ import ABI from "./UmbralFragment.json";
 
 // ---------- ENV ----------
 const FIXED_ADDR   = import.meta.env.VITE_CONTRACT_ADDRESS?.trim();
-const ADDR_SEPOLIA = import.meta.env.VITE_CONTRACT_SEPOLIA?.trim();
+// The simulated Sepolia chain is available only in an explicit loopback laboratory build.
+export const LOCAL_EVM_TEST = import.meta.env.VITE_LOCAL_EVM_TEST === "true" &&
+  typeof window !== "undefined" && ["localhost","127.0.0.1","[::1]"].includes(window.location.hostname);
+const ADDR_SEPOLIA = LOCAL_EVM_TEST ? import.meta.env.VITE_CONTRACT_SEPOLIA?.trim() : undefined;
 const ADDR_MAINNET = import.meta.env.VITE_CONTRACT_MAINNET?.trim();
 
 const OFFSET_MAINNET = Number(import.meta.env.VITE_MINT_OFFSET_MAINNET ?? 0);
@@ -150,7 +153,7 @@ export function inferExpectedNetworkFromAddress(addr) {
   return matches.length === 1 ? matches[0][0] : null;
 }
 function chainFor(expected) {
-  if (expected === "sepolia") return "0xaa36a7";
+  if (expected === "sepolia" && LOCAL_EVM_TEST) return "0xaa36a7";
   if (expected === "mainnet") return "0x1";
   throw new Error("Unknown or ambiguous network");
 }
@@ -267,7 +270,7 @@ function receiptEvent(receipt,c,eventName,predicate) {
   return null;
 }
 export async function mintNext(activeAddr,metadataCidOrPath,expectedAccount) {
-  if(inferExpectedNetworkFromAddress(activeAddr)!=="sepolia")throw new Error("Mainnet mint paused pending verified metadata");
+  if(!LOCAL_EVM_TEST||inferExpectedNetworkFromAddress(activeAddr)!=="sepolia")throw new Error("Mainnet mint paused pending verified metadata");
   const s=await getStats(activeAddr);
   if(s.availableToMint<=0) throw new Error("Collection exhausted");
   const c=await getWriteContract(activeAddr,expectedAccount), price=await c.MINT_PRICE();

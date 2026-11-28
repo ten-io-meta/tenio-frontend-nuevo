@@ -38,6 +38,8 @@ try{
   assert.equal(await evaluate('document.querySelector(".metric.live strong").textContent==="7" && document.querySelector(".metric.burned strong").textContent==="4"'),true,'reference supply');
   assert.equal(await evaluate('document.querySelector(".owned b").textContent.includes("—")'),true,'disconnected holdings not zero');
   assert.equal(await evaluate('document.querySelector(".mint-button").disabled'),true);
+  assert.equal(await evaluate('!Array.from(document.querySelectorAll(".wallet-panel button")).some(b=>/Sepolia/i.test(b.textContent))'),true,'public build has no testnet selector');
+  assert.equal(await evaluate('document.querySelector(".wallet-panel .note").textContent.includes("Ethereum Mainnet")'),true,'public network is Mainnet');
   const reachable=await evaluate('(()=>{const a=document.querySelector(".app .right nav a");a.scrollIntoView({block:"center"});const r=a.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&a.contains(document.elementFromPoint(x,y));})()');
   assert.equal(reachable,true,'documentation link must be reachable '+width);
   assert.equal(await evaluate('(()=>{const b=Array.from(document.querySelectorAll("button")).filter(b=>/Mintear fragmento|Mint fragment|^Quemar$|^Burn$/.test(b.textContent.trim()));return b.length===2&&b.every(x=>x.disabled);})()'),true);

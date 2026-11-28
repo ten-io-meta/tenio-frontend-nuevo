@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { normalizeTokenId } from "./web3/financial-safety.mjs";
 import {
   ensureNetwork,
+  LOCAL_EVM_TEST,
   inferExpectedNetworkFromAddress,
   getChainId,
   getAccounts,
@@ -24,8 +25,6 @@ const T = {
   es: {
     brand: "TEN.IO Fragment",
     title: "EL UMBRAL – Frontend",
-    btnSepolia: "Usar Sepolia",
-    btnMainnet: "Usar Mainnet",
     btnConnect: "Conectar wallet",
     connectedYes: (acc) => `Conectado: ${acc}`,
     connectedNo: "Conectado: No conectado",
@@ -66,8 +65,6 @@ const T = {
   en: {
     brand: "TEN.IO Fragment",
     title: "THE THRESHOLD – Frontend",
-    btnSepolia: "Use Sepolia",
-    btnMainnet: "Use Mainnet",
     btnConnect: "Connect wallet",
     connectedYes: (acc) => `Connected: ${acc}`,
     connectedNo: "Connected: Not connected",
@@ -186,7 +183,7 @@ export default function App() {
   const [connected, setConnected] = useState(false);
   const [account, setAccount] = useState("");
   const [chainId, setChainId] = useState(null);
-  const [forceNet, setForceNet] = useState(null); // "sepolia" | "mainnet" | null
+  const forceNet = LOCAL_EVM_TEST ? "sepolia" : "mainnet";
 
   const activeContract = useMemo(
     () => getActiveAddressFromChain(chainId, forceNet),
@@ -216,7 +213,7 @@ export default function App() {
   const currentStats=networkMatches&&stats?.address===activeContract?stats:null;
   const ready=Boolean(connected&&account&&currentStats&&!statsError&&!loadingStats);
   // Mainnet issuance paused in this candidate pending a verified metadata repair.
-  const mintMetadataReady=expectedNetwork==="sepolia";
+  const mintMetadataReady=LOCAL_EVM_TEST&&expectedNetwork==="sepolia";
   const busy=minting||burning||withdrawing;
   const isOwner=Boolean(ready&&currentStats.owner.toLowerCase()===account.toLowerCase());
 
@@ -296,11 +293,10 @@ export default function App() {
   };
 
   async function selectNetwork(network){
-    setStats(null);setOwned([]);setOwnedVerified(false);setForceNet(network);
+    setStats(null);setOwned([]);setOwnedVerified(false);
     try{await ensureNetwork(network);setChainId(await getChainId());}
     catch(e){setStatsError(e?.message||"Network switch rejected");}
   }
-  const handleUseSepolia=()=>selectNetwork("sepolia");
   const handleUseMainnet=()=>selectNetwork("mainnet");
 
   // Helpers idioma y red para los modales
@@ -441,12 +437,12 @@ export default function App() {
               <p className="note">{es?"La quema es irreversible. No equivale a vender el NFT ni garantiza recuperar el precio de adquisición.":"Burning is irreversible. It is not an NFT sale and does not guarantee recovery of the purchase price."}</p>
               <div className="wallet-panel">
                 <div className="connection"><span className={connected?"dot ok":"dot off"}/>{connected?tr.connectedYes(account):tr.connectedNo}</div>
-                <div className="row network-row"><button aria-pressed={expectedNetwork==="mainnet"} disabled={busy||!hasProvider} onClick={handleUseMainnet}>{tr.btnMainnet}</button><button aria-pressed={expectedNetwork==="sepolia"} disabled={busy||!hasProvider} onClick={handleUseSepolia}>{tr.btnSepolia}</button></div>
-                <p className="note">{es?"Mainnet: ETH real. Sepolia: red de pruebas, con ETH de prueba y una colección independiente.":"Mainnet: real ETH. Sepolia: test network with test ETH and a separate collection."}</p>
+                <p className="note">{LOCAL_EVM_TEST?(es?"Laboratorio local · sin fondos reales.":"Local laboratory · no real funds."):(es?"Ethereum Mainnet · 0,012 ETH de emisión + gas.":"Ethereum Mainnet · 0.012 ETH mint + gas.")}</p>
+                {!LOCAL_EVM_TEST&&hasProvider&&chainId!=="0x1"&&<button disabled={busy} onClick={handleUseMainnet}>{es?"Cambiar a Ethereum Mainnet":"Switch to Ethereum Mainnet"}</button>}
                 <button className="connect-button" onClick={handleConnect} disabled={busy||!hasProvider}>{tr.btnConnect}</button>
                 {!hasProvider&&<p className="warn">{es?"No se detecta una cartera Ethereum. Abre la web con una cartera compatible, como MetaMask, para consultar la red y participar.":"No Ethereum wallet detected. Open the site with a compatible wallet, such as MetaMask, to read the network and participate."}</p>}
                 {connectError&&<p className="warn" role="status">{connectError}</p>}
-                <details className="contract-details"><summary>{es?"Red y contrato":"Network & contract"}</summary><p className="addr">{activeContract|| (es?"Selecciona una red compatible.":"Select a supported network.")}</p>{activeContract&&expectedNetwork&&<a href={(expectedNetwork==="sepolia"?"https://sepolia.etherscan.io/address/":"https://etherscan.io/address/")+activeContract} target="_blank" rel="noopener noreferrer">{es?"Consultar contrato en Etherscan":"View contract on Etherscan"}</a>}</details>
+                <details className="contract-details"><summary>{es?"Red y contrato":"Network & contract"}</summary><p className="addr">{activeContract|| (es?"Contrato no disponible.":"Contract unavailable.")}</p>{activeContract&&expectedNetwork&&<a href={(expectedNetwork==="sepolia"?"https://sepolia.etherscan.io/address/":"https://etherscan.io/address/")+activeContract} target="_blank" rel="noopener noreferrer">{es?"Consultar contrato en Etherscan":"View contract on Etherscan"}</a>}</details>
                 {loadingStats&&<p className="note">{tr.loadingStats}</p>}{statsError&&<p className="warn">{statsError}</p>}
                 {!currentStats&&<p className="warn" role="status">{es?"Datos financieros no verificados; operaciones deshabilitadas.":"Financial data not verified; operations disabled."}</p>}
                 {!mintMetadataReady&&<p className="warn" role="status">{es?"Emisión Mainnet temporalmente pausada en esta versión mientras verificamos la metadata audiovisual. Tus NFT existentes y su redención no cambian.":"Mainnet mint temporarily paused in this version while audiovisual metadata is verified. Existing NFTs and redemption are unchanged."}</p>}

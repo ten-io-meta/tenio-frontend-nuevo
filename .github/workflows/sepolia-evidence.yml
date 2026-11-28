@@ -1,9 +1,6 @@
 name: Sepolia read-only evidence
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [discovery/public-knowledge-v1]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

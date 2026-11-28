@@ -23,7 +23,7 @@ try{
  const art=result.contracts['UmbralFragmentV2.sol'].UmbralFragmentV2;
  const c=await new ContractFactory(art.abi,art.evm.bytecode.object,signer).deploy('ipfs://test/',account);await c.waitForDeployment();
  const address=await c.getAddress();
- const build=spawnSync('npm',['run','build'],{stdio:'inherit',env:{...process.env,VITE_CONTRACT_SEPOLIA:address,VITE_CONTRACT_MAINNET:'0x0000000000000000000000000000000000000001',VITE_CONTRACT_ADDRESS:''}});
+ const build=spawnSync('npm',['run','build'],{stdio:'inherit',env:{...process.env,VITE_LOCAL_EVM_TEST:'true',VITE_CONTRACT_SEPOLIA:address,VITE_CONTRACT_MAINNET:'0x0000000000000000000000000000000000000001',VITE_CONTRACT_ADDRESS:''}});
  assert.equal(build.status,0,'local-only build failed');
  server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
  chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--no-default-browser-check','--remote-debugging-port=9222','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
