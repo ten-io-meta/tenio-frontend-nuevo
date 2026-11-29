@@ -70,3 +70,14 @@ assert.equal(candidate.external_url,'https://tenio.eth.limo/');
 assert.equal(parseNftMedia(candidate).videoPath,recoverLegacyUmbralMedia(legacyContext).videoPath);
 assert.equal(parseNftMedia(candidate).imagePath,recoverLegacyUmbralMedia(legacyContext).imagePath);
 console.log('Legacy recovery scope and corrected metadata candidate passed.');
+
+// Coverage must be visible and cited, never asserted as sameAs identity.
+const coverageUrls=["https://www.evmgazette.com/p/evm-gazette-november-3-2025","https://news.bacoor.io/erc-8060-native-eth-nfts/"];
+for(const lang of langs)for(const name of ['history','standards']){
+ const entry=all.find(x=>x.rel==='/discover/'+lang+'/'+name+'.html');assert(entry);
+ const m=entry.html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);const nodes=JSON.parse(m[1])['@graph'];
+ const page=nodes.find(n=>n['@type']==='WebPage');const org=nodes.find(n=>n['@type']==='Organization');
+ for(const url of coverageUrls){assert(entry.html.includes('href="'+url+'"'));assert(page.citation.includes(url));assert(!org.sameAs.includes(url));checkStaticDocument(sample.replace('</body>','<a href="'+url+'">source</a></body>'),'coverage positive');}
+}
+for(const url of ['https://www.evmgazette.com/other','https://news.bacoor.io/other','https://news.bacoor.io/erc-8060-native-eth-nfts/?tracking=1'])assert.throws(()=>checkStaticDocument(sample.replace('</body>','<a href="'+url+'">bad</a></body>'),'coverage negative'));
+console.log('External coverage citations, bilingual visibility and exact URL controls passed.');
