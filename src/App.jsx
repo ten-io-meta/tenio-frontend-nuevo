@@ -18,6 +18,7 @@ import {
   withdrawSurplus,
 } from "./web3/TENIOFragmentConnection";
 import "./App.css";
+import MobileWalletHelp from "./MobileWalletHelp.jsx";
 import {readNftMetadata,recoverLegacyUmbralMedia} from "./web3/nft-media.mjs";
 
 /* ---------- i18n ---------- */
@@ -172,7 +173,7 @@ export default function App() {
   const tr = T[lang] || T.es;
   const es=lang!=="en";
   useEffect(()=>{document.documentElement.lang=es?"es":"en";try{localStorage.setItem("lang",es?"es":"en");}catch{}},[es]);
-  useEffect(()=>{if(location.hash==="#mint")requestAnimationFrame(()=>document.getElementById("mint")?.scrollIntoView({block:"start"}));},[]);
+  useEffect(()=>{const id=location.hash==="#mint"?"mint":location.hash==="#channel"?"channel":location.hash==="#collection"?"collection":null;if(id)requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:"start"}));},[]);
 
   function changeLang(newLang) {
     setLang(newLang);
@@ -426,38 +427,33 @@ export default function App() {
         </div>
       </header>
       <main className="umbral-main">
-        <div className="umbral-intro">
-          <div><p className="eyebrow">{es?"Capítulo 00 · Colección introductoria":"Chapter 00 · Introductory collection"}</p>
-          <h1>UMBRAL <span>{es?"El capítulo de entrada":"The threshold"}</span></h1>
-          <p>{es?"Una colección de arte audiovisual con un máximo histórico de 1.000 NFT. Son unidades de una colección, no 1.000 obras completas. Cada quema retira su identificador para siempre. UMBRAL aspira a completar su emisión para observar cómo evoluciona la colección en manos de sus propietarios.":"An audiovisual art collection with a lifetime cap of 1,000 NFTs. These are collection units, not 1,000 complete works. Each burn permanently retires its identifier. UMBRAL aims to complete issuance and observe how the collection evolves in its holders’ hands."}</p>
-          <div className="row"><a className="umbral-primary" href="#mint">{es?"Participar en UMBRAL":"Participate in UMBRAL"}</a><a className="umbral-link" href={doc+"umbral.html"}>{es?"Entender la colección":"Understand the collection"} →</a></div></div>
-          <div className="chapter-mark" aria-hidden="true">00<span> / TEN.IO</span></div>
-        </div>
-        <div className="grid">
-          <section className="left" aria-label={es?"Obra audiovisual":"Audiovisual work"}>
+        <section className="umbral-portal" aria-labelledby="portal-title">
+          <div className="portal-title">
+            <p className="eyebrow">{es?"TEN.IO / CAPÍTULO 00":"TEN.IO / CHAPTER 00"}</p>
+            <h1 id="portal-title">UMBRAL</h1>
+            <p className="portal-subtitle">{es?"Entre el 1 y el 0":"Between one and zero"}</p>
+          </div>
+          <section className="left portal-art" aria-label={es?"Obra audiovisual":"Audiovisual work"}>
             <UmbralArtwork es={es}/>
-            <div className="art-caption"><p className="note">{es?"Muestra audiovisual pública. La pieza original de UMBRAL muestra 22 segundos en el reproductor; no es una entrega del vídeo íntegro.":"Public audiovisual sample. UMBRAL’s original piece shows 22 seconds in the player; it is not delivery of the full-length video."}</p><p className="eyebrow">TEN.IO / F00</p><h2>{es?"Entre el 1 y el 0":"Between one and zero"}</h2><p>{es?"Explora la obra. No necesitas una cartera para escuchar la música ni recorrer el archivo.":"Explore the artwork. You do not need a wallet to listen to music or browse the archive."}</p>
-              <div className="row"><a className="umbral-link" href="/#/vault">{es?"Entrar en el Vault":"Enter the Vault"} →</a><a className="umbral-link" href="/#/music">{es?"Escuchar música":"Listen to music"} →</a></div>
-            </div>
+            <p className="portal-caption">{es?"Muestra audiovisual de la colección · 22 s. No es el vídeo íntegro ni acredita el contenido de un NFT individual.":"Collection audiovisual sample · 22 s. Not the full-length video or evidence of an individual NFT’s content."}</p>
           </section>
+          <div className="portal-story">
+            <p className="portal-line">{es?"Hay una grieta.":"There is a fracture."}<br/>{es?"Y por ahí entra la historia.":"And through it, the story enters."}</p>
+            <p>{es?"Una colección de arte audiovisual. Un máximo histórico de 1.000 NFT, no 1.000 obras completas. Cada quema retira su identificador para siempre.":"An audiovisual art collection. A lifetime cap of 1,000 NFTs, not 1,000 complete works. Each burn retires its identifier forever."}</p>
+            <a className="umbral-primary portal-cta" href="#mint">{es?"Cruzar el UMBRAL":"Cross the Threshold"} <span aria-hidden="true">→</span></a>
+            <div className="portal-links"><a className="umbral-link" href="#channel">{es?"Mi canal":"My channel"} →</a><a className="umbral-link" href="/#/vault">Vault →</a><a className="umbral-link" href="/#/music">{es?"Música":"Music"} →</a></div>
+            <aside className="portal-supply" aria-label={es?"Resumen de la colección":"Collection overview"}>
+              <div className="portal-supply-heading"><div><p className="eyebrow">{es?"EDICIÓN LIMITADA · UMBRAL":"LIMITED EDITION · UMBRAL"}</p><p className="portal-cap"><strong>{formatNum(derived.total)}</strong> <span>{es?"fragmentos como máximo":"lifetime NFT cap"}</span></p></div><a href="#collection">{es?"Ver colección":"View collection"} →</a></div>
+              <dl className="portal-counts">{[[es?"Emitidos":"Minted",derived.minted],[es?"Vivos":"Alive",derived.live],[es?"Quemados":"Burned",derived.burned],[es?"Sin emitir":"Unminted",derived.available]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{formatNum(value)}</dd></div>)}</dl>
+              <p className="portal-source">{currentStats?(es?"Lectura verificada · ":"Verified read · ")+shownNetwork+" · "+(es?"bloque ":"block ")+currentStats.blockTag:(es?"Referencia histórica · Mainnet · bloque 26.510.298 · no actualizada en tiempo real.":"Historical reference · Mainnet · block 26,510,298 · not live.")}</p>
+            </aside>
+            <p className="portal-free">{es?"Explora libremente. No necesitas cartera para escuchar o recorrer el archivo.":"Explore freely. No wallet required to listen or browse the archive."} <a className="umbral-link" href={doc+"umbral.html"}>{es?"Entender la colección":"Understand the collection"} →</a></p>
+          </div>
+        </section>
+        <div className="grid portal-content">
           <section className="right">
-            <section className="collection-panel">
-              <div className="panel-heading"><div><p className="eyebrow">{es?"Estado de la colección":"Collection status"}</p><h2>{es?"El ciclo de los fragmentos":"The fragment lifecycle"}</h2></div><span className={"snapshot-tag "+(currentStats?"verified":"")}>{shownNetwork}</span></div>
-              <p className="data-source">{currentStats?(es?"Lectura verificada · bloque ":"Verified read · block ")+currentStats.blockTag:(es?"Referencia histórica de Mainnet · bloque 26.510.298 (no actualizada en tiempo real).":"Historical Mainnet reference · block 26,510,298 (not live).")}</p>
-              <div className="supply-head"><div><strong>{formatNum(derived.minted)}</strong> <span>/ {formatNum(derived.total)}</span><p>{es?"Emitidos a lo largo de la historia":"Minted over the collection lifetime"}</p></div><span>{es?"Límite de emisión":"Lifetime mint cap"}<br/><b>{formatNum(derived.total)}</b></span></div>
-              <div className="supply-bar" role="img" aria-label={(es?"Vivos, quemados, sin emitir: ":"Alive, burned, unminted: ")+[derived.live,derived.burned,derived.available].join(", ")}>
-                <span className="live-segment" style={{width:(derived.live/derived.total*100)+"%"}}/><span className="burned-segment" style={{width:(derived.burned/derived.total*100)+"%"}}/><span className="available-segment" style={{width:(derived.available/derived.total*100)+"%"}}/>
-              </div>
-              <div className="metrics">
-                <div className="metric live"><span>{es?"Vivos · en circulación":"Alive · in circulation"}</span><strong>{formatNum(derived.live)}</strong><p>{es?"NFT emitidos que todavía existen y pueden pertenecer a una cartera. No es el número de titulares.":"Minted NFTs that still exist and can be held in a wallet. Not a holder count."}</p></div>
-                <div className="metric burned"><span>{es?"Quemados · retirados":"Burned · retired"}</span><strong>{formatNum(derived.burned)}</strong><p>{es?"Identificadores destruidos definitivamente. No vuelven a estar disponibles.":"Permanently destroyed identifiers. They cannot become available again."}</p></div>
-                <div className="metric available"><span>{es?"Sin emitir · disponibles":"Unminted · available"}</span><strong>{formatNum(derived.available)}</strong><p>{es?"Parte del límite histórico que todavía puede emitirse.":"The unused portion of the lifetime issuance cap."}</p></div>
-              </div>
-              <p className="equation">{es?"Emitidos = vivos + quemados. Límite = emitidos + sin emitir. La quema reduce los NFT vivos, no aumenta la cantidad disponible para emitir.":"Minted = alive + burned. Cap = minted + unminted. Burning reduces live NFTs; it does not reopen mint capacity."}</p>
-              <p>{es?"Al agotarse la emisión, solo las quemas reducen el suministro vivo. Los titulares deciden si conservan, transfieren, venden o queman sus NFT. El precio del mercado lo determinan los participantes y la demanda; el reembolso contractual es otro mecanismo.":"After issuance is exhausted, only burns reduce live supply. Holders decide whether to hold, transfer, sell or burn their NFTs. Market prices depend on participants and demand; the contractual refund is a separate mechanism."}</p><p className="note">{es?"La escasez por sí sola no garantiza demanda, precio ni rentabilidad.":"Scarcity alone does not guarantee demand, price or returns."}</p>
-            </section>
             <section className="mint-panel" id="mint">
-              <div className="panel-heading"><div><p className="eyebrow">{es?"Participa · Capítulo 00":"Participate · Chapter 00"}</p><h2>{es?"Adquiere un NFT de UMBRAL":"Acquire an UMBRAL NFT"}</h2></div></div>
+              <div className="panel-heading"><div><p className="eyebrow">{es?"01 / EL CRUCE":"01 / THE CROSSING"}</p><h2>{es?"Adquiere un NFT de UMBRAL":"Acquire an UMBRAL NFT"}</h2></div></div>
               <p>{es?"Los importes siguientes corresponden a UMBRAL, no a las futuras colecciones.":"These amounts apply to UMBRAL, not future collections."}</p>
               <p className="data-source">{currentStats?(es?"Importes de la red verificada: ":"Amounts from the verified network: ")+shownNetwork:(es?"Importes de referencia de UMBRAL en Mainnet; verifica la red antes de operar.":"Mainnet UMBRAL reference amounts; verify the network before transacting.")}</p>
               <div className="price-grid"><div><span>{es?"Precio de emisión (mint)":"Mint price"}</span><strong>{displayStats.mintPrice} <small>ETH</small></strong><p>{es?"+ comisión de red (gas)":"+ network gas fee"}</p></div><div><span>{es?"ETH recuperable al quemar":"ETH redeemable on burn"}</span><strong>{displayStats.burnRefund} <small>ETH</small></strong><p>{es?"Si la quema se ejecuta correctamente; el gas se paga aparte.":"On successful burn; gas is paid separately."}</p></div></div>
@@ -473,7 +469,7 @@ export default function App() {
                   {preferredWallets.length>0&&otherWallets.length>0&&<details className="other-wallets"><summary>{es?"Otras carteras compatibles":"Other compatible wallets"}</summary><div className="wallet-choices">{otherWallets.map(w=><button key={w.id} type="button" disabled={connecting||busy} onClick={()=>connectChoice(w)}>{w.name}</button>)}</div></details>}
                 </div>}
                 {connected&&<p className="note">{es?"Para cambiar de cartera, desconecta y elige otra. Puedes revocar el permiso del sitio desde tu extensión.":"To change wallets, disconnect and choose another. You can revoke site permission in your extension."}</p>}
-                {!hasProvider&&<p className="warn">{es?"No se detecta una cartera Ethereum. Abre la web con una cartera compatible, como MetaMask, para consultar la red y participar.":"No Ethereum wallet detected. Open the site with a compatible wallet, such as MetaMask, to read the network and participate."}</p>}
+                {!hasProvider&&<><p className="warn">{es?"No se detecta una cartera Ethereum en este navegador.":"No Ethereum wallet detected in this browser."}</p>{!LOCAL_EVM_TEST&&<MobileWalletHelp es={es}/>}</>}
                 {connectError&&<p className="warn" role="status">{connectError}</p>}
                 <details className="contract-details"><summary>{es?"Red y contrato":"Network & contract"}</summary><p className="addr">{activeContract|| (es?"Contrato no disponible.":"Contract unavailable.")}</p>{activeContract&&expectedNetwork&&<a href={(expectedNetwork==="sepolia"?"https://sepolia.etherscan.io/address/":"https://etherscan.io/address/")+activeContract} target="_blank" rel="noopener noreferrer">{es?"Consultar contrato en Etherscan":"View contract on Etherscan"}</a>}</details>
                 {loadingStats&&<p className="note">{tr.loadingStats}</p>}{statsError&&<p className="warn">{statsError}</p>}
@@ -483,10 +479,12 @@ export default function App() {
                 <p className="note">{es?"Revisa el importe y la red en tu cartera antes de firmar. El identificador definitivo se obtiene del recibo de la transacción.":"Review the amount and network in your wallet before signing. The final identifier comes from the transaction receipt."}</p>
               </div>
             </section>
-            <section className="holdings-panel">
-              <h2>{es?"Tus fragmentos y redención":"Your fragments & redemption"}</h2>
+            <section className="holdings-panel" id="channel">
+              <p className="eyebrow">{es?"02 / TU GALERÍA":"02 / YOUR GALLERY"}</p>
+              <h2>{es?"Mi canal":"My channel"}</h2>
+              <p className="channel-intro">{es?"Tus fragmentos, tu historia. Consulta las piezas que pertenecen a tu cartera.":"Your fragments, your story. Explore the pieces held in your wallet."}</p>
               <div className="owned"><b>{verifiedHoldings?tr.yourFrags(owned.length):(es?"Fragmentos de tu cartera: —":"Your wallet's fragments: —")}</b>
-                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."}</p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id} className="owned-artwork">
+                {!verifiedHoldings?<p className="muted">{es?"Conecta tu cartera y verifica la red para consultar tus NFT.":"Connect your wallet and verify the network to see your NFTs."} <a className="umbral-link" href="#mint">{es?"Ir a conexión":"Go to wallet connection"} →</a></p>:owned.length===0?<p className="muted">{tr.noFrags}</p>:<ul>{owned.map(id=><li key={id} className="owned-artwork">
                   <div className="owned-art-media"><video src="/umbral-web.mp4" poster="/og-tenio.jpg" controls playsInline preload="none" aria-label={es?"Vista audiovisual de la colección UMBRAL":"UMBRAL collection audiovisual preview"}/></div>
                   <div className="owned-art-info">
                     <p className="eyebrow">TEN.IO / 00 · UMBRAL</p>
@@ -505,6 +503,21 @@ export default function App() {
                 <div className="row"><label htmlFor="burn-id">{es?"Identificador del NFT":"NFT identifier"}</label><input id="burn-id" inputMode="numeric" placeholder={tr.burnInputPH} value={burnId} onChange={e=>setBurnId(e.target.value)}/><button className="burn-button" onClick={handleBurn} disabled={!ready||busy}>{burning?tr.burning:tr.burnBtn}</button></div>
                 <p className="note">{es?"No se reutiliza el identificador. Confirma solo si deseas destruir el NFT.":"The identifier is never reused. Confirm only if you want to destroy the NFT."}</p>
               </div>
+            </section>
+            <section className="collection-panel" id="collection">
+              <div className="panel-heading"><div><p className="eyebrow">{es?"03 / EL CICLO":"03 / THE CYCLE"}</p><h2>{es?"El ciclo de los fragmentos":"The fragment lifecycle"}</h2></div><span className={"snapshot-tag "+(currentStats?"verified":"")}>{shownNetwork}</span></div>
+              <p className="data-source">{currentStats?(es?"Lectura verificada · bloque ":"Verified read · block ")+currentStats.blockTag:(es?"Referencia histórica de Mainnet · bloque 26.510.298 (no actualizada en tiempo real).":"Historical Mainnet reference · block 26,510,298 (not live).")}</p>
+              <div className="supply-head"><div><strong>{formatNum(derived.minted)}</strong> <span>/ {formatNum(derived.total)}</span><p>{es?"Emitidos a lo largo de la historia":"Minted over the collection lifetime"}</p></div><span>{es?"Límite de emisión":"Lifetime mint cap"}<br/><b>{formatNum(derived.total)}</b></span></div>
+              <div className="supply-bar" role="img" aria-label={(es?"Vivos, quemados, sin emitir: ":"Alive, burned, unminted: ")+[derived.live,derived.burned,derived.available].join(", ")}>
+                <span className="live-segment" style={{width:(derived.live/derived.total*100)+"%"}}/><span className="burned-segment" style={{width:(derived.burned/derived.total*100)+"%"}}/><span className="available-segment" style={{width:(derived.available/derived.total*100)+"%"}}/>
+              </div>
+              <div className="metrics">
+                <div className="metric live"><span>{es?"Vivos · en circulación":"Alive · in circulation"}</span><strong>{formatNum(derived.live)}</strong><p>{es?"NFT emitidos que todavía existen y pueden pertenecer a una cartera. No es el número de titulares.":"Minted NFTs that still exist and can be held in a wallet. Not a holder count."}</p></div>
+                <div className="metric burned"><span>{es?"Quemados · retirados":"Burned · retired"}</span><strong>{formatNum(derived.burned)}</strong><p>{es?"Identificadores destruidos definitivamente. No vuelven a estar disponibles.":"Permanently destroyed identifiers. They cannot become available again."}</p></div>
+                <div className="metric available"><span>{es?"Sin emitir · disponibles":"Unminted · available"}</span><strong>{formatNum(derived.available)}</strong><p>{es?"Parte del límite histórico que todavía puede emitirse.":"The unused portion of the lifetime issuance cap."}</p></div>
+              </div>
+              <p className="equation">{es?"Emitidos = vivos + quemados. Límite = emitidos + sin emitir. La quema reduce los NFT vivos, no aumenta la cantidad disponible para emitir.":"Minted = alive + burned. Cap = minted + unminted. Burning reduces live NFTs; it does not reopen mint capacity."}</p>
+              <p>{es?"Al agotarse la emisión, solo las quemas reducen el suministro vivo. Los titulares deciden si conservan, transfieren, venden o queman sus NFT. El precio del mercado lo determinan los participantes y la demanda; el reembolso contractual es otro mecanismo.":"After issuance is exhausted, only burns reduce live supply. Holders decide whether to hold, transfer, sell or burn their NFTs. Market prices depend on participants and demand; the contractual refund is a separate mechanism."}</p><p className="note">{es?"La escasez por sí sola no garantiza demanda, precio ni rentabilidad.":"Scarcity alone does not guarantee demand, price or returns."}</p>
             </section>
             {isOwner&&<section className="owner"><div className="owner-title">{tr.ownerPanel}</div><p className="muted">{es?"Solo excedente, no reserva de los NFT vivos.":"Surplus only, not the live NFT reserve."}</p><p>{tr.ownerExcess}: {currentStats.withdrawableEth} ETH</p><div className="row"><button onClick={handleWithdrawAll} disabled={!ready||busy||!isOwner}>{tr.withdrawAll}</button><input aria-label={tr.withdrawPartialPH} placeholder={tr.withdrawPartialPH} value={withdrawPartialAmt} onChange={e=>setWithdrawPartialAmt(e.target.value)}/><button onClick={handleWithdrawPartial} disabled={!ready||busy||!isOwner}>{tr.withdrawPartialBtn}</button></div></section>}
             <nav className="related-nav" aria-label="TEN.IO documentation"><a className="umbral-link" href={docHome}>{es?"CONOCE TEN.IO":"ABOUT TEN.IO"} →</a><a className="umbral-link" href={doc+"security.html"}>{es?"Seguridad y preguntas frecuentes":"Security & FAQ"} →</a><a className="umbral-link" href={doc+"ashes.html"}>{es?"Archivo de las Cenizas":"Archive of Ashes"} →</a><a className="umbral-link" href={doc+"catalog.html"}>{es?"Catálogo audiovisual":"Audiovisual catalog"} →</a></nav>

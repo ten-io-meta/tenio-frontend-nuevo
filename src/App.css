@@ -222,3 +222,132 @@ body{overflow-y:auto;overflow-x:hidden}
 /* Collector artwork card: restrained accents, explicit distinction between collection preview and token metadata. */
 .umbral-app .wallet-picker{margin:12px 0}.umbral-app .other-wallets{font-size:13px;color:var(--u-muted);margin:10px 0}.umbral-app .other-wallets summary{cursor:pointer;padding:8px 0}
 .umbral-app .owned li.owned-artwork{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:18px;padding:16px;border:1px solid var(--u-line);border-radius:14px;background:#0d1520;margin:12px 0;align-items:start}.owned-art-media{min-width:0;border-radius:9px;overflow:hidden;background:#080c13}.owned-art-media video{display:block;width:100%;aspect-ratio:2/3;object-fit:contain}.owned-art-info{min-width:0}.owned-art-info h3{font-size:20px;line-height:1.25;margin:6px 0;color:#edf3ff}.owned-art-number{font-size:24px;font-weight:700;margin:8px 0;color:#edf3ff}.owned-art-number span{display:block;font-size:12px;font-weight:400;color:var(--u-muted)}.owned-art-verified{font-size:12px;color:var(--u-signal);margin:8px 0}.owned-art-facts{display:grid;gap:8px;margin:12px 0}.owned-art-facts dt{font-size:12px;color:var(--u-muted)}.owned-art-facts dd{font-size:14px;margin:3px 0 0;color:#edf3ff}.owned-art-actions{display:flex;gap:8px;flex-wrap:wrap}.umbral-app .owned-art-open{border-color:#6e91ae;background:#1b293b}.owned-art-details{font-size:12px;margin-top:14px;color:var(--u-muted);overflow-wrap:anywhere}.owned-art-details summary{cursor:pointer}.owned-art-details button{display:block;margin-top:8px}.owned-art-details a{color:#b3d5ff}@media(max-width:600px){.umbral-app .owned li.owned-artwork{grid-template-columns:minmax(0,1fr);gap:12px}.owned-art-media video{max-height:260px}.owned-art-actions button{flex:1 1 130px}}
+
+/* Mobile experience pass 1 — presentation only; retain all financial disclosures. */
+@media(max-width:980px){
+ .umbral-app{min-height:100dvh}
+ .umbral-app .grid,.umbral-app .left,.umbral-app .right{min-width:0}
+ .umbral-app .right{order:0}
+ .umbral-app #mint,.umbral-app #channel{scroll-margin-top:145px}
+}
+@media(max-width:600px){
+ .umbral-app .header{padding: max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));gap:4px 10px}
+ .umbral-app .app-brand{font-size:20px;display:inline-flex;align-items:center;min-height:44px}
+ .umbral-app .langSwitch{padding:0 3px;gap:2px}
+ .umbral-app .langSwitch button{min-width:44px}
+ .umbral-app .app-nav{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,.8fr);gap:4px}
+ .umbral-app .app-nav a{display:flex;min-height:44px;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.3}
+ .umbral-main{padding:0 max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ .umbral-intro{padding:22px 0 18px}
+ .umbral-intro h1{font-size:clamp(40px,13vw,64px)}
+ .umbral-intro p:not(.eyebrow){font-size:14px;line-height:1.6}
+ .umbral-intro .row{gap:4px 12px}
+ .umbral-primary{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;text-align:center}
+ .umbral-intro .umbral-link,.art-caption .umbral-link,.artwork-links a,.related-nav a{display:inline-flex;align-items:center;min-height:44px}
+ .umbral-app .left{padding:8px;gap:0;display:block}
+ .art-frame{background:#070c13;aspect-ratio:9/16;max-height:min(64dvh,480px);align-items:center}
+ .umbral-app .video,.umbral-app .art-poster{width:100%;height:100%;max-height:none;object-fit:contain}
+ .artwork-status{padding:10px 8px 0}
+ .artwork-links{padding:0 8px}
+ .artwork-links button{min-height:44px}
+ .art-caption{padding:14px 8px 8px}
+ .collection-panel,.mint-panel,.holdings-panel,.umbral-app .owner{padding:16px}
+ .price-grid strong{font-size:clamp(19px,6vw,28px);overflow-wrap:anywhere}
+ .price-grid small{font-size:12px}
+ .umbral-app .wallet-choices button{flex:1 1 100%}
+ .umbral-app :is(input,select){font-size:16px}
+ .umbral-app .owned li.owned-artwork{padding:12px}
+ .owned-art-media video{max-height: min(55dvh,380px)}
+ .owned-art-details summary,.contract-details summary,.other-wallets summary{min-height:44px;align-content:center}
+ .umbral-app .burn-panel .row{align-items:stretch}
+ .umbral-app .burn-panel input,.umbral-app .burn-panel button{width:100%;flex-basis:100%}
+ .tenio-dialog{max-height:calc(100dvh - max(20px,env(safe-area-inset-top)) - env(safe-area-inset-bottom));margin:auto}
+ .tenio-dialog-card{padding:16px}
+ .receipt-title{font-size:clamp(25px,8vw,34px)}
+ .receipt-details summary{min-height:44px}
+ .receipt-media{min-height:110px}
+ .receipt-video{max-height:min(40dvh,320px)}
+ .receipt-actions :is(a,button){min-height:48px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .umbral-app .header,.archive-nav{position:static}
+ .umbral-app #mint,.umbral-app #channel{scroll-margin-top:12px}
+}
+
+/* Pass 2: cinematic composition, original media, no synthetic artwork. */
+.umbral-portal{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.76fr);grid-template-areas:"title art" "story art";gap:12px clamp(24px,6vw,90px);align-items:center;max-width:1200px;margin:0 auto;padding:clamp(28px,5vw,72px) 0 clamp(32px,6vw,80px);isolation:isolate}
+.umbral-portal::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 68% 40%,#20394460,transparent 68%)}
+.portal-title{grid-area:title;align-self:end;min-width:0}
+.portal-title h1{font-size:clamp(54px,8.7vw,128px);line-height:.94;letter-spacing:-.065em;margin:12px 0;font-weight:300;color:#edf3ff}
+.portal-subtitle{font-size:clamp(18px,2.8vw,34px);font-weight:400;letter-spacing:.03em;color:#b6c8d9;margin:12px 0}
+.umbral-app .portal-art{grid-area:art;position:relative;top:auto;display:block;background:transparent;border:0;padding:0;min-width:0}
+.portal-art .art-frame{max-width:440px;margin:0 auto;aspect-ratio:9/16;max-height:min(70dvh,680px);border:1px solid #36505d;border-radius:6px;box-shadow:0 0 55px #85d6d31a;background:#060a10}
+.umbral-app .portal-art :is(.video,.art-poster){width:100%;height:100%;max-height:none;object-fit:contain}
+.portal-art .artwork-status,.portal-art .artwork-links,.portal-caption{max-width:440px;margin-inline:auto}
+.portal-caption,.portal-free{font-size:12px;color:#a6b6cc}
+.portal-story{grid-area:story;align-self:start;min-width:0;max-width:56ch}
+.portal-story>p:not(.portal-line){color:#a6b6cc}
+.portal-line{font-size:clamp(26px,4vw,48px);font-weight:350;line-height:1.16;letter-spacing:-.04em;margin:12px 0 20px}
+.portal-cta{display:flex;justify-content:space-between;align-items:center;min-height:52px;max-width:360px;margin:22px 0 12px}
+.portal-links{display:flex;flex-wrap:wrap;gap:4px 20px}
+.portal-links a,.portal-free a{display:inline-flex;align-items:center;min-height:44px}
+.umbral-app .portal-content{display:block;max-width:1000px;margin:0 auto}
+.portal-content .right{gap:clamp(24px,5vw,60px)}
+.portal-content :is(.mint-panel,.holdings-panel,.collection-panel){border-radius:0;border-width:1px 0 0;background:transparent;padding:clamp(20px,4vw,38px) 0}
+.portal-content :is(.mint-panel,.holdings-panel,.collection-panel)>h2,.portal-content .panel-heading h2{font-size:clamp(28px,4vw,44px);font-weight:450;letter-spacing:-.045em}
+.channel-intro{color:var(--u-muted)}
+.portal-content .owned ul{display:grid;gap:16px}
+.portal-content .owned li.owned-artwork{margin:0;background:linear-gradient(140deg,#162534,#0a111a 65%);border-radius:10px;padding:clamp(12px,3vw,24px)}
+.portal-content .owned-art-number{font-size:clamp(36px,6vw,58px);font-weight:350;letter-spacing:-.045em}
+.portal-content .burn-panel{background:#22191640;border:1px solid #584237;border-radius:10px;padding:18px}
+.mint-receipt .tenio-dialog-card{background:radial-gradient(ellipse at 25% 10%,#28474c88,transparent 55%),#0d1521}
+.receipt-seal{display:flex;gap:14px;align-items:center;border-top:1px solid #48676f;border-bottom:1px solid #48676f;padding:12px 0;margin:12px 0 20px;color:#b8d4d7;font-size:12px;letter-spacing:.12em}
+.receipt-seal-symbol{font-size:25px;letter-spacing:.15em;color:#93eadc;font-weight:300}
+.mint-receipt .receipt-title{font-weight:350;font-size:clamp(28px,5vw,54px)}
+.mint-receipt .receipt-number{font-weight:350}
+.mint-receipt .receipt-channel{width:100%}
+@media(max-width:760px){
+ .umbral-portal{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "art" "story";gap:14px;padding:20px 0 34px}
+ .portal-title{text-align:center}
+ .portal-title h1{font-size:clamp(53px,16vw,96px);margin:8px 0}
+ .portal-subtitle{margin:8px 0;font-size:18px}
+ .portal-art .art-frame{max-height:min(61dvh,560px)}
+ .portal-caption{padding:0 4px;margin-top:8px;line-height:1.5}
+ .portal-line{font-size:clamp(28px,8vw,43px)}
+ .portal-cta{max-width:none}
+ .portal-content .right{gap:20px}
+ .portal-content .owned-art-media video{max-height:min(62dvh,440px)}
+}
+@media(prefers-reduced-motion:reduce){.umbral-portal *,.mint-receipt *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Explicit wallet-app navigation. No automatic connection. */
+.mobile-wallet-help{margin:16px 0;padding:16px;border:1px solid var(--u-line);border-radius:12px;background:#0d1723;min-width:0}
+.mobile-wallet-help p{overflow-wrap:anywhere}
+.wallet-open-app{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 14px;color:var(--u-text);text-decoration:none;border:1px solid #6e91ae;border-radius:9px;background:#152333}
+.wallet-open-app small{display:block;color:var(--u-muted);font-size:12px}
+.wallet-open-rabby{margin-top:12px;padding:14px;border:1px solid var(--u-line);border-radius:9px}
+.umbral-app .wallet-open-rabby input{display:block;width:100%;margin:6px 0;font-size:16px}
+.umbral-app .wallet-open-rabby button{width:100%;min-height:44px}
+.mobile-wallet-help a:focus-visible{outline:2px solid var(--u-signal);outline-offset:3px}
+
+/* Preserve navy/mint palette, bring collection overview forward and use actual media aspect ratio. */
+.portal-supply{background:#0d1723;border:1px solid var(--u-line);border-radius:8px;padding:16px;margin:12px 0;min-width:0}
+.portal-supply-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.portal-supply-heading a{color:var(--u-text);text-underline-offset:3px;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+.portal-supply .eyebrow{margin:0;font-size:11px}
+.portal-cap{margin:3px 0 8px;line-height:1.2;color:var(--u-text)}
+.portal-cap strong{font-size:36px;font-weight:650;font-variant-numeric:tabular-nums}
+.portal-cap span{font-size:15px;color:var(--u-muted)}
+.portal-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.portal-counts>div{min-width:0;border-top:1px solid var(--u-line);padding-top:8px}
+.portal-counts dt{font-size:13px;color:var(--u-muted);overflow-wrap:anywhere}
+.portal-counts dd{margin:2px 0 0;font-size:25px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--u-text)}
+.portal-source{font-size:12px;color:var(--u-muted);margin:12px 0 0;overflow-wrap:anywhere}
+.umbral-app #collection{scroll-margin-top:145px}
+
+.portal-art .art-frame{aspect-ratio:2/3}
+.portal-story>p:not(.portal-line),.portal-caption,.portal-free,.artwork-status{color:#c3d0e2}
+.portal-caption,.portal-free,.artwork-status,.artwork-links a{font-size:14px}
+.umbral-app .data-source,.umbral-app .note{font-size:14px}
+@media(max-width:600px){.portal-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:520px) and (orientation:landscape){.umbral-app #collection{scroll-margin-top:12px}}
