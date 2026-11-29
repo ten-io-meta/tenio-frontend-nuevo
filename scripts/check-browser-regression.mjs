@@ -41,7 +41,7 @@ try{
   await evaluate('document.querySelector(".artwork-links button").click()');
   await wait('(()=>{const v=document.querySelector(".artwork-player video");return !!v&&v.currentSrc===location.origin+"/umbral-web.mp4"&&v.readyState>=2})()','retry restores local video');
 
-  assert.equal(await evaluate('document.querySelector(".data-source").innerText.includes("histórica") || document.querySelector(".data-source").innerText.includes("Historical")'),true,'reference must be labeled');
+  assert.equal(await evaluate('document.querySelector(".collection-panel .data-source").innerText.includes("histórica") || document.querySelector(".collection-panel .data-source").innerText.includes("Historical")'),true,'reference must be labeled');
   assert.equal(await evaluate('document.querySelector(".metric.live strong").textContent==="7" && document.querySelector(".metric.burned strong").textContent==="4"'),true,'reference supply');
   assert.equal(await evaluate('document.querySelector(".owned b").textContent.includes("—")'),true,'disconnected holdings not zero');
   assert.equal(await evaluate('document.querySelector(".mint-button").disabled'),true);

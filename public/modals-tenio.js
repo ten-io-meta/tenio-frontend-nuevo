@@ -397,6 +397,7 @@ function showMintSuccessModal({tokenId,txHash,networkName,wallet,contract,lang,i
  const label=el("p","receipt-kicker",test?(es?"SEPOLIA · RED DE PRUEBAS":"SEPOLIA · TEST NETWORK"):(es?"UMBRAL · ETHEREUM MAINNET":"UMBRAL · ETHEREUM MAINNET"));
  const h=el("h2","receipt-title",mint?(test?(es?"Simulación completada.":"Simulation complete."):(valid?(es?"Has cruzado el Umbral.":"You have crossed the Threshold."):(es?"Transacción confirmada":"Transaction confirmed"))):(es?"Tu fragmento de UMBRAL":"Your UMBRAL fragment"));h.id="tenio-dialog-title";
  card.append(label,h,el("p","receipt-intro",test?(es?"Esta pieza pertenece a la red de pruebas. No es un NFT de Mainnet.":"This piece belongs to the test network, not Mainnet."):(mint&&valid?(es?"Tu NFT ha sido emitido. Un nuevo vínculo con TEN.IO.":"Your NFT has been minted. A new connection to TEN.IO."):(es?"Consulta la identidad y el contenido de tu NFT.":"Explore your NFT identity and media."))));
+ if(mint&&valid){const seal=el("div","receipt-seal");seal.append(el("span","receipt-seal-symbol","0 / 1"),el("span","",test?(es?"ENSAYO · CAPÍTULO 00":"REHEARSAL · CHAPTER 00"):(es?"CAPÍTULO 00 · EMISIÓN CONFIRMADA":"CHAPTER 00 · MINT CONFIRMED")));card.append(seal);}
  const layout=el("div","receipt-layout"),media=el("div","receipt-media"),info=el("div","receipt-info");
  const placeholder=el("div","receipt-placeholder","0 — 1");media.append(placeholder);
  const duration=el("p","receipt-duration",es?"Entre el cero y el uno · Capítulo 00":"Between zero and one · Chapter 00");
@@ -422,6 +423,7 @@ function showMintSuccessModal({tokenId,txHash,networkName,wallet,contract,lang,i
  card.append(el("p","receipt-note",es?"La visualización y el tiempo de indexación dependen de la cartera. No todas reproducen vídeo. La propiedad se comprueba en Ethereum.":"Display and indexing time depend on the wallet. Not all wallets play video. Ownership is checked on Ethereum."));
  if(inspect&&valid)Promise.resolve().then(inspect).then(result=>{
   if(!overlay.isConnected)return;
+  if(mint&&document.getElementById("channel")){const channel=btn(es?"Entrar en mi canal":"Enter my channel",()=>{closeModal(overlay);const target=document.getElementById("channel");if(target){location.hash="channel";target.scrollIntoView({block:"start"});}});channel.classList.add("receipt-channel");actions.prepend(channel);}
   uriText.textContent="tokenURI: "+result.uri;
   state.textContent=result.media?(es?"Propiedad comprobada · metadata recuperada":"Ownership checked · metadata retrieved"):(es?"Propiedad comprobada · metadata no disponible":"Ownership checked · metadata unavailable");
   const data=result.media;if(!data)return;

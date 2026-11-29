@@ -5,6 +5,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { JsonRpcProvider, ContractFactory, parseEther, Interface, keccak256 } from 'ethers';
+import {mobileWalletLinks} from '../src/web3/mobile-wallet-links.mjs';
+const validSites=['https://tenio.eth.limo','https://ten-io-fragments.vercel.app','https://tenio-frontend-nuevo-2zge3pzik-tenios-projects.vercel.app'];
+for(const origin of validSites){
+ const links=mobileWalletLinks(origin);
+ assert.equal(links.site,origin+'/');
+ assert.equal(links.metamask,'https://link.metamask.io/dapp/'+new URL(origin).hostname);
+}
+for(const bad of ['http://tenio.eth.limo','https://tenio.eth.limo.evil.com','https://tenio.eth.limo@evil.com','https://x:secret@tenio.eth.limo','https://tenio.eth.limo/?token=secret','https://tenio.eth.limo/#mint','https://tenio.eth.limo:8443','https://tenio-frontend-nuevo-evil.vercel.app','javascript:alert(1)','http://localhost:4173'])assert.equal(mobileWalletLinks(bad),null,bad);
+console.log('TENIO_MOBILE_WALLET_LINKS '+JSON.stringify({valid:validSites.length,rejected:10,navigationOnly:true}));
 const rpc='http://127.0.0.1:8545';
 const provider=new JsonRpcProvider(rpc,11155111,{staticNetwork:true,cacheTimeout:-1});
 const anvil=spawn(process.env.ANVIL_BIN||'anvil',['--host','127.0.0.1','--port','8545','--chain-id','11155111','--hardfork','prague','--silent'],{stdio:'ignore'});
@@ -63,6 +72,20 @@ try{
  }.toString()+')('+JSON.stringify({account,address})+');'});
  await call('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false});
  await go('/?localEvm=1');await wait('!!document.querySelector(".app") && !!window.__localWallet','local browser');
+ // Mobile presentation checks in real Chromium, before connecting or sending anything.
+ for(const width of [320,360,390,430,768]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+  const layout=await evaluate('(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {viewport:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,art:r(".portal-art").top,mint:r("#mint").top,channel:r("#channel").top,collection:r(".collection-panel").top,cta:r(".portal-cta").height};})()');
+  assert(layout.overflow<=1,'mobile overflow '+width+' '+JSON.stringify(layout));
+  assert(layout.art<layout.mint&&layout.mint<layout.channel&&layout.channel<layout.collection,'mobile narrative order '+width);
+  assert(layout.cta>=44,'touch target '+width);
+  assert.equal(await evaluate('document.querySelectorAll(".portal-counts dd").length'),4,'collection summary');
+  assert.equal(await evaluate('document.querySelector(".portal-cap strong").textContent===document.querySelector(".supply-head>span b").textContent'),true,'same lifetime cap');
+  assert.equal(await evaluate('document.querySelector(".portal-source").textContent.includes("26.510.298") || document.querySelector(".portal-source").textContent.includes("26,510,298")'),true,'historical source clearly labeled');
+  console.log('TENIO_MOBILE_LAYOUT '+JSON.stringify({width,...layout}));
+ }
+ await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ mark('mobile viewport local wallet operations');
  const button=(re)=>'Array.from(document.querySelectorAll("button")).find(b=>'+re+'.test(b.textContent.trim()))';
  const click=async re=>{const q=button(re);await wait('!!('+q+')&&!('+q+').disabled','enabled '+re);await evaluate(q+'.click()');};
  const input=async (sel,value)=>evaluate('(()=>{const e=document.querySelector('+JSON.stringify(sel)+');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+JSON.stringify(value)+');e.dispatchEvent(new Event("input",{bubbles:true}));})()');
@@ -73,6 +96,12 @@ try{
  await wait(bodyHas('Simulación completada.'),'mint modal');
  await wait('!!document.querySelector("dialog[open] .receipt-number") && document.querySelector(".receipt-number").textContent==="#0001"','exact receipt token');
  await wait(bodyHas('Propiedad comprobada · metadata no disponible'),'unsupported metadata fail closed');
+ await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const mobileReceipt=await evaluate('(()=>{const d=document.querySelector("dialog[open]");const r=d.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight};})()');
+ assert(mobileReceipt.left>=-1&&mobileReceipt.right<=mobileReceipt.width+1&&mobileReceipt.top>=-1&&mobileReceipt.bottom<=mobileReceipt.height+1,'mobile receipt bounds');
+ await wait('!!document.querySelector("dialog[open] .receipt-channel")','verified ownership channel action');
+ console.log('TENIO_MOBILE_RECEIPT '+JSON.stringify(mobileReceipt));
+ // Keep mobile viewport throughout wallet operations.
  // The collector card has the same label; exercise the receipt action, not the card.
  const receiptImport='Array.from(document.querySelectorAll("dialog[open] button")).find(b=>/Añadir a mi cartera|Add to my wallet/.test(b.textContent.trim()))';
  await wait('!!('+receiptImport+')&&!('+receiptImport+').disabled','receipt import button enabled');
@@ -81,10 +110,13 @@ try{
  assert.equal(await evaluate('window.__localWallet.watches[0].options.tokenId'),"1");
  assert.equal(await evaluate('window.__localWallet.sends.length'),1,'import is not an on-chain transaction');
  assert.equal(await c.mintedEver(),1n);assert.equal(await c.ownerOf(1),account);assert.equal(await c.requiredReserve(),parseEther('0.01'));
- await click('/^Cerrar$|^Close$/');
+ await click('/Entrar en mi canal|Enter my channel/');
+ await wait('location.hash==="#channel" && !document.querySelector("dialog[open]")','receipt channel navigation');
+ await wait('(()=>{const r=document.querySelector("#channel").getBoundingClientRect(),h=document.querySelector(".header").getBoundingClientRect();return r.top>=h.bottom-1&&r.top<innerHeight})()','channel heading unobscured');
  await wait(bodyHas('Mintear fragmento #2'),'refreshed mint counter');
  await wait('!!document.querySelector(".owned-artwork") && document.querySelector(".owned-artwork").innerText.includes("#1") && document.querySelector(".owned-artwork video").getAttribute("src")==="/umbral-web.mp4"','collector artwork card');
  await click('/Ver mi NFT/');await wait('!!document.querySelector("dialog[open] .receipt-number")','owned NFT inspection');await click('/^Cerrar$|^Close$/');
+ await wait('Array.from(document.querySelectorAll(".portal-counts dd")).map(e=>e.textContent).slice(0,3).join(",")==="1,1,0"','live summary after mint');
  await wait('document.querySelector(".metric.live strong").textContent==="1" && document.querySelector(".metric.burned strong").textContent==="0" && document.querySelector(".snapshot-tag").innerText==="Sepolia"','verified live supply display');
 
  await input('input[placeholder="ID a quemar / ver"]','1');await click('/^Quemar$|^Burn$/');
